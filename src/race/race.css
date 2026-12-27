@@ -86,7 +86,12 @@
 .race-code-input {
   font-size: 22px;
   font-weight: 900;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.12em;
+}
+
+.race-code-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.45;
 }
 
 .race-error {
@@ -115,6 +120,61 @@
   background: var(--border);
 }
 
+/* The form, and every open room beside it (below it on phones). */
+
+.race-welcome {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  width: min(920px, 100%);
+  margin: auto;
+}
+
+.race-welcome .race-entry {
+  width: 100%;
+  margin: 0;
+}
+
+.race-rooms ul {
+  display: grid;
+  gap: 8px;
+  max-height: 440px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.race-rooms li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.race-rooms .game-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.race-rooms .picker-text {
+  flex: 1;
+}
+
+.race-rooms .picker-blurb {
+  overflow-wrap: anywhere;
+}
+
+.race-rooms-empty {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
 /* Lobby */
 
 .race-lobby {
@@ -135,7 +195,7 @@
 .race-panel .race-code {
   /* The spacing after the last letter would push the code off centre. */
   margin-right: -0.16em;
-  font-size: clamp(42px, 11vw, 60px);
+  font-size: clamp(36px, 10vw, 48px);
   font-weight: 900;
   letter-spacing: 0.16em;
   line-height: 1.1;
@@ -521,6 +581,18 @@
 @keyframes race-spin {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 760px) {
+  .race-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(460px, 100%);
+  }
+
+  /* The page scrolls already; a list scrolling inside it would only get in the way. */
+  .race-rooms ul {
+    max-height: none;
   }
 }
 

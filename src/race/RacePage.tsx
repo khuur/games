@@ -26,6 +26,7 @@ export function RacePage({ games, suggested, snapshot, pathname, paused }: RaceP
   if (!room || (invite && invite !== room.code)) {
     return (
       <RaceEntry
+        games={games}
         // A different invitation starts the form over.
         key={invite}
         invite={invite}

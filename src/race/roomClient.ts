@@ -54,7 +54,7 @@ const isSession = (value: unknown): value is Session =>
   typeof (value as Session).code === 'string' &&
   typeof (value as Session).token === 'string'
 
-const post: Send = async (request) => {
+export const post: Send = async (request) => {
   const response = await fetch(RACE_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

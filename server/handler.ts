@@ -1,16 +1,26 @@
-import { normalizeCode, CODE_LENGTH, type RaceErrorCode, type RaceReport, type RaceRequest, type RaceResponse } from '../src/race/protocol.ts'
+import {
+  MAX_PLAYERS,
+  MIN_CODE_LENGTH,
+  normalizeCode,
+  type RaceErrorCode,
+  type RaceReport,
+  type RaceRequest,
+  type RaceResponse,
+  type RoomSummary,
+} from '../src/race/protocol.ts'
 import {
   backToLobby,
   createRoom,
   dropSilent,
+  isExpired,
   join,
   leave,
   playerOf,
   RaceError,
   randomCode,
-  ROOM_EXPIRES_MS,
   setup,
   start,
+  summarize,
   sync,
   viewFor,
   type Room,
@@ -53,8 +63,9 @@ function parseRequest(text: string): RaceRequest | null {
   const { type, name, code: typedCode, token, game, level, report } = body as Record<string, unknown>
 
   if (type === 'create') return isText(name) && isId(game) && isId(level) ? { type, name, game, level } : null
+  if (type === 'rooms') return { type }
   const code = isText(typedCode) ? normalizeCode(typedCode) : ''
-  if (code.length !== CODE_LENGTH) return null
+  if (code.length < MIN_CODE_LENGTH) return null
   if (type === 'join') return isText(name) ? { type, code, name } : null
   if (!isText(token)) return null
   if (type === 'sync') return { type, code, token, report: parseReport(report) }
@@ -66,7 +77,7 @@ function parseRequest(text: string): RaceRequest | null {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** What a request makes of the room, and whose eyes to show it through (nobody's after leaving). */
-function apply(room: Room, request: Exclude<RaceRequest, { type: 'create' }>, now: number): { next: Room; token: string | null } {
+function apply(room: Room, request: Exclude<RaceRequest, { type: 'create' | 'rooms' }>, now: number): { next: Room; token: string | null } {
   switch (request.type) {
     case 'join': {
       const joined = join(room, request.name, now)
@@ -86,12 +97,23 @@ function apply(room: Room, request: Exclude<RaceRequest, { type: 'create' }>, no
 }
 
 async function answer(request: RaceRequest, store: RoomStore, clock: () => number): Promise<RaceResponse> {
+  if (request.type === 'rooms') {
+    const now = clock()
+    const rooms = (await store.list()).flatMap((room) => summarize(room, now) ?? [])
+    // Rooms that wait for players first and full ones last; then by name, so the list doesn't jump about.
+    const rank = (room: RoomSummary) => (room.players >= MAX_PLAYERS ? 2 : room.racing ? 1 : 0)
+    rooms.sort((a, b) => rank(a) - rank(b) || (a.code < b.code ? -1 : 1))
+    return { ok: true, room: null, rooms }
+  }
+
   if (request.type === 'create') {
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
       const now = clock()
       const { room, player } = createRoom(randomCode(), request.name, request.game, request.level, now)
-      // Refused if the code is taken, in the unlikely case; then another code gets its turn.
-      if (await store.write(room, null)) return { ok: true, room: viewFor(room, player, now), token: player.token }
+      // A word nobody uses any more can be taken over; if it is in use, another gets its turn.
+      const taken = await store.read(room.code)
+      if (taken && !isExpired(taken.room, now)) continue
+      if (await store.write(room, taken?.version ?? null)) return { ok: true, room: viewFor(room, player, now), token: player.token }
     }
     throw new RaceError('busy')
   }
@@ -102,7 +124,7 @@ async function answer(request: RaceRequest, store: RoomStore, clock: () => numbe
     // Players of one room write to the same record. Whoever comes second reads it again.
     if (attempt) await pause(Math.random() * 40 * attempt)
     const stored = await store.read(request.code)
-    if (!stored || now - stored.room.updatedAt > ROOM_EXPIRES_MS) throw new RaceError('no-room')
+    if (!stored || isExpired(stored.room, now)) throw new RaceError('no-room')
     const room = dropSilent(stored.room, now, 'token' in request ? request.token : undefined)
     const { next, token } = apply(room, request, now)
     if (!next.players.length) {

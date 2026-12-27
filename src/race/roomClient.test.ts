@@ -96,8 +96,7 @@ describe('RoomClient', () => {
   it('explains a wrong code, and leaves for good', async () => {
     const { host, guest } = await twoPlayers()
     const stranger = open()
-    const { code } = host.getSnapshot().room!
-    expect(await settled(stranger.join(code === 'BBBBB' ? 'CCCCC' : 'BBBBB', 'X'))).toBe(false)
+    expect(await settled(stranger.join('ZZZ', 'X'))).toBe(false)
     expect(stranger.getSnapshot()).toMatchObject({ room: null, entering: false, error: expect.stringContaining('no room') })
     guest.leave()
     await tick(5000)

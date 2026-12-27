@@ -1,6 +1,4 @@
 import {
-  CODE_ALPHABET,
-  CODE_LENGTH,
   COUNTDOWN_MS,
   isDecided,
   MAX_NAME_LENGTH,
@@ -9,15 +7,22 @@ import {
   type RaceErrorCode,
   type RaceReport,
   type RacerView,
+  type RoomSummary,
   type RoomView,
   type RoundView,
 } from '../src/race/protocol.ts'
+import { CODE_WORDS } from './words.ts'
 
 /** A player is shown as away after this long without a sync, and dropped after the second. */
 export const AWAY_AFTER_MS = 25_000
 export const DROP_AFTER_MS = 120_000
 /** Syncs that change nothing else still note the player's presence this often. */
 const PRESENCE_EVERY_MS = 10_000
+/**
+ * Rooms where everyone has been silent for this long are left out of the list. Browsers let
+ * background tabs speak up only once a minute, so it has to be longer than that.
+ */
+const LISTED_FOR_MS = 75_000
 /** Nobody has been in the room for this long: it can be deleted. */
 export const ROOM_EXPIRES_MS = 60 * 60_000
 
@@ -54,8 +59,7 @@ function randomInteger(below: number): number {
   return Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * below)
 }
 
-export const randomCode = () =>
-  Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInteger(CODE_ALPHABET.length)]).join('')
+export const randomCode = () => CODE_WORDS[randomInteger(CODE_WORDS.length)]
 
 function cleanName(name: string): string {
   const tidy = name
@@ -204,6 +208,16 @@ export function backToLobby(room: Room, token: string): Room {
   requireHost(room, token)
   if (isRunning(room)) throw new RaceError('round-running')
   return { ...room, round: null }
+}
+
+export const isExpired = (room: Room, now: number) => now - room.updatedAt > ROOM_EXPIRES_MS
+
+/** The room as anyone may see it in the list, or null if nobody seems to be there any more. */
+export function summarize(room: Room, now: number): RoomSummary | null {
+  if (!room.players.some((player) => now - player.seenAt <= LISTED_FOR_MS)) return null
+  const { code, game, level, players } = dropSilent(room, now)
+  const host = players.find((player) => player.id === room.hostId) ?? players[0]
+  return { code, host: host.name, game, level, players: players.length, racing: isRunning(room) }
 }
 
 /** The room as one player may see it: without anyone's token. */

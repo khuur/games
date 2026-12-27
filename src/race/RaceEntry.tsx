@@ -1,9 +1,12 @@
 import { DoorOpen, LoaderCircle, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import type { GameInfo } from '../games'
 import { useStoredState } from '../hooks/useStoredState'
-import { CODE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, normalizeCode } from './protocol'
+import { OpenRooms } from './OpenRooms'
+import { MAX_CODE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_CODE_LENGTH, normalizeCode } from './protocol'
 
 interface RaceEntryProps {
+  games: readonly GameInfo[]
   /** The code from an invitation link, or ''. */
   invite: string
   entering: boolean
@@ -16,8 +19,8 @@ interface RaceEntryProps {
 
 const isName = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_NAME_LENGTH
 
-/** Asks for a name, then opens a new room or joins a friend's with its code. */
-export function RaceEntry({ invite, entering, offline, error, onCreate, onJoin, onCancel }: RaceEntryProps) {
+/** Asks for a name, then opens a new room, joins a friend's with its code, or one from the list. */
+export function RaceEntry({ games, invite, entering, offline, error, onCreate, onJoin, onCancel }: RaceEntryProps) {
   const [name, setName] = useStoredState('race:name', '', isName)
   const [code, setCode] = useState(invite)
   const [asked, setAsked] = useState<string | null>(null)
@@ -38,86 +41,93 @@ export function RaceEntry({ invite, entering, offline, error, onCreate, onJoin, 
   }
 
   /** Checks the form in the order it is filled in, and moves to the first thing missing. */
-  const missing = (needsCode: boolean): boolean => {
+  const missing = (joining: string | null): boolean => {
     const problem = !name.trim()
       ? { id: nameId, text: 'Enter your name first, so the others know who they are racing.' }
-      : needsCode && code.length < CODE_LENGTH
-        ? { id: codeId, text: `Codes have ${CODE_LENGTH} letters.` }
+      : joining !== null && joining.length < MIN_CODE_LENGTH
+        ? { id: codeId, text: `Codes are words of ${MIN_CODE_LENGTH} to ${MAX_CODE_LENGTH} letters.` }
         : null
     setAsked(problem?.text ?? null)
     if (problem) document.getElementById(problem.id)?.focus()
     return problem !== null
   }
 
+  const joinRoom = (wanted: string) => {
+    if (!missing(wanted)) onJoin(wanted, name)
+  }
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!missing(true)) onJoin(code, name)
+    joinRoom(code)
   }
 
   const message = asked ?? error
 
   return (
-    <form className="race-panel race-entry" onSubmit={submit} noValidate>
-      <header>
-        <h2>{invite ? 'You are invited to a race' : 'Race your friends'}</h2>
-        <p>
-          Everyone in the room gets the same puzzle at the same moment, and the first to solve it wins. For 2 to{' '}
-          {MAX_PLAYERS} players, each on their own device.
-        </p>
-      </header>
+    <div className="race-welcome">
+      <form className="race-panel race-entry" onSubmit={submit} noValidate>
+        <header>
+          <h2>{invite ? 'You are invited to a race' : 'Race your friends'}</h2>
+          <p>
+            Everyone in the room gets the same puzzle at the same moment, and the first to solve it wins. For 2 to{' '}
+            {MAX_PLAYERS} players, each on their own device.
+          </p>
+        </header>
 
-      <div className="race-field">
-        <label htmlFor={nameId}>Your name</label>
-        <input
-          id={nameId}
-          className="race-input"
-          value={name}
-          maxLength={MAX_NAME_LENGTH}
-          autoComplete="nickname"
-          enterKeyHint={invite ? 'go' : 'next'}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
-
-      <div className="race-field">
-        <label htmlFor={codeId}>Join code</label>
-        <div className="race-join">
+        <div className="race-field">
+          <label htmlFor={nameId}>Your name</label>
           <input
-            id={codeId}
-            className="race-input race-code-input"
-            value={code}
-            placeholder={'•'.repeat(CODE_LENGTH)}
-            autoComplete="off"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="go"
-            aria-describedby={message ? errorId : undefined}
-            onChange={(event) => setCode(normalizeCode(event.target.value))}
+            id={nameId}
+            className="race-input"
+            value={name}
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="nickname"
+            enterKeyHint={invite ? 'go' : 'next'}
+            onChange={(event) => setName(event.target.value)}
           />
-          <button type="submit" className="button button-primary">
-            <DoorOpen aria-hidden="true" />
-            Join
-          </button>
         </div>
-      </div>
 
-      <p className="race-error" id={errorId} role="alert">
-        {message}
-      </p>
+        <div className="race-field">
+          <label htmlFor={codeId}>Join code</label>
+          <div className="race-join">
+            <input
+              id={codeId}
+              className="race-input race-code-input"
+              value={code}
+              placeholder="TIGER"
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              aria-describedby={message ? errorId : undefined}
+              onChange={(event) => setCode(normalizeCode(event.target.value))}
+            />
+            <button type="submit" className="button button-primary">
+              <DoorOpen aria-hidden="true" />
+              Join
+            </button>
+          </div>
+        </div>
 
-      <div className="race-or">or</div>
+        <p className="race-error" id={errorId} role="alert">
+          {message}
+        </p>
 
-      <button
-        type="button"
-        className={`button${invite ? '' : ' button-primary'}`}
-        onClick={() => {
-          if (!missing(false)) onCreate(name)
-        }}
-      >
-        <Plus aria-hidden="true" />
-        Create a room
-      </button>
-    </form>
+        <div className="race-or">or</div>
+
+        <button
+          type="button"
+          className={`button${invite ? '' : ' button-primary'}`}
+          onClick={() => {
+            if (!missing(null)) onCreate(name)
+          }}
+        >
+          <Plus aria-hidden="true" />
+          Create a room
+        </button>
+      </form>
+      <OpenRooms games={games} onJoin={joinRoom} />
+    </div>
   )
 }

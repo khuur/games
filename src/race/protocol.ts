@@ -12,21 +12,22 @@ export const MAX_NAME_LENGTH = 16
 /** From pressing Start to the first move. Long enough for every player's next sync to hear of it. */
 export const COUNTDOWN_MS = 5000
 
-export const CODE_LENGTH = 5
-/** No vowels (so codes never spell anything) and nothing that looks like another character. */
-export const CODE_ALPHABET = 'BCDFGHJKMNPQRSTVWXYZ'
+/** Codes are words (see server/words.ts), so they are easy to pass on. */
+export const MIN_CODE_LENGTH = 3
+export const MAX_CODE_LENGTH = 6
 
-/** A code as typed or pasted, tidied up: capitals, without spaces, dashes or impossible characters. */
-export function normalizeCode(text: string): string {
-  return [...text.toUpperCase()]
-    .filter((letter) => CODE_ALPHABET.includes(letter))
-    .join('')
-    .slice(0, CODE_LENGTH)
-}
+/** A code as typed or pasted, tidied up: capitals, and nothing but letters. */
+export const normalizeCode = (text: string): string =>
+  text
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, MAX_CODE_LENGTH)
 
 export type RaceRequest =
   | { type: 'create'; name: string; game: string; level: string }
   | { type: 'join'; code: string; name: string }
+  /** Asks for every open room, to pick one to join. */
+  | { type: 'rooms' }
   /** Sent every second or two: says the player is still there, and how far along. */
   | { type: 'sync'; code: string; token: string; report?: RaceReport }
   /** The rest is for the host only, except leaving. */
@@ -96,6 +97,16 @@ export interface RoomView {
   now: number
 }
 
+/** A room as it shows in the list of open rooms. */
+export interface RoomSummary {
+  code: string
+  host: string
+  game: string
+  level: string
+  players: number
+  racing: boolean
+}
+
 /** Someone has won, or nobody is left racing, so the next round can start. */
 export const isDecided = (round: Pick<RoundView, 'winnerId' | 'racers'>) =>
   round.winnerId !== null || round.racers.every((racer) => racer.out || racer.finishedMs !== null)
@@ -115,5 +126,5 @@ export const placeOf = (racer: RacerView, round: Pick<RoundView, 'racers'>): num
 
 export type RaceResponse =
   | { ok: true; room: RoomView; /** Only when creating or joining. */ token?: string }
-  | { ok: true; room: null }
+  | { ok: true; room: null; /** Only when asked for. */ rooms?: RoomSummary[] }
   | { ok: false; error: RaceErrorCode }

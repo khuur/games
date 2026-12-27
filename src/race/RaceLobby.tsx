@@ -38,10 +38,7 @@ export function RaceLobby({ games, room, offline, error }: RaceLobbyProps) {
     <div className="race-lobby">
       <section className="race-panel race-invite" aria-label="Invite">
         <h2>Join code</h2>
-        {/* Read out letter by letter. */}
-        <p className="race-code" role="img" aria-label={[...room.code].join(' ')}>
-          {room.code}
-        </p>
+        <p className="race-code">{room.code}</p>
         <InviteButtons code={room.code} />
       </section>
 

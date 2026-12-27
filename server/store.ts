@@ -6,6 +6,8 @@ export interface RoomStore {
   /** `version` is the one that was read, or null for a new room. False if someone else got in first. */
   write(room: Room, version: string | null): Promise<boolean>
   remove(code: string): Promise<void>
+  /** Every room there is, abandoned ones included. */
+  list(): Promise<Room[]>
 }
 
 /** Rooms in memory, for the development server and tests. */
@@ -24,6 +26,9 @@ export function memoryStore(): RoomStore {
     },
     async remove(code) {
       rooms.delete(code)
+    },
+    async list() {
+      return [...rooms.values()].map(({ json }) => JSON.parse(json) as Room)
     },
   }
 }

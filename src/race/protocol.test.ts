@@ -23,6 +23,7 @@ describe('standings', () => {
 })
 
 it('tidies up codes as people type them', () => {
-  expect(normalizeCode(' bc-dfg ')).toBe('BCDFG')
-  expect(normalizeCode('a1b?')).toBe('B')
+  expect(normalizeCode(' tiger! ')).toBe('TIGER')
+  expect(normalizeCode('Ti-ger 2')).toBe('TIGER')
+  expect(normalizeCode('elephants')).toHaveLength(6)
 })

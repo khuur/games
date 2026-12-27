@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { COUNTDOWN_MS, MAX_PLAYERS, RACE_ENDPOINT, type RaceErrorCode, type RaceRequest, type RoomView } from '../src/race/protocol.ts'
+import { COUNTDOWN_MS, MAX_PLAYERS, RACE_ENDPOINT, type RaceErrorCode, type RaceRequest, type RoomSummary, type RoomView } from '../src/race/protocol.ts'
 import { handleRace } from './handler.ts'
 import { DROP_AFTER_MS, ROOM_EXPIRES_MS } from './room.ts'
 import { memoryStore } from './store.ts'
+import { CODE_WORDS } from './words.ts'
 
 function newServer() {
   const store = memoryStore()
@@ -45,7 +46,7 @@ describe('rooms', () => {
   it('lets a friend join with the code, however it is typed', async () => {
     const { ask } = newServer()
     const { room } = await ask({ type: 'create', name: '  Ana ', game: 'queens', level: 'hard' })
-    expect(room.code).toMatch(/^[BCDFGHJKMNPQRSTVWXYZ]{5}$/)
+    expect(CODE_WORDS).toContain(room.code)
     const typed = ` ${room.code.slice(0, 2).toLowerCase()}-${room.code.slice(2)}`
     const joined = await ask({ type: 'join', code: typed, name: 'Ana' })
     expect(joined.room.players.map((player) => player.name)).toEqual(['Ana', 'Ana 2'])
@@ -64,7 +65,7 @@ describe('rooms', () => {
       const { status, body: answer } = await send(body)
       return [status, answer.error]
     }
-    expect(await refusal({ type: 'join', code: code === 'BBBBB' ? 'CCCCC' : 'BBBBB', name: 'X' })).toEqual([404, 'no-room'])
+    expect(await refusal({ type: 'join', code: 'ZZZ', name: 'X' })).toEqual([404, 'no-room'])
     expect(await refusal({ type: 'sync', code, token: 'guess' })).toEqual([403, 'not-in-room'])
     expect(await refusal({ type: 'join', code, name: 'X' })).toEqual([409, 'room-full'])
     expect(await refusal({ type: 'join', code: 'B', name: 'X' })).toEqual([400, 'bad-request'])
@@ -105,6 +106,48 @@ describe('rooms', () => {
     const { clock, send, code } = await newRoom(1)
     clock.now += ROOM_EXPIRES_MS + 1
     expect((await send({ type: 'join', code, name: 'X' })).body.error).toBe('no-room')
+  })
+})
+
+describe('codes', () => {
+  it('are different words of 3 to 6 letters', () => {
+    expect(CODE_WORDS.filter((word) => !/^[A-Z]{3,6}$/.test(word))).toEqual([])
+    expect(new Set(CODE_WORDS).size).toBe(CODE_WORDS.length)
+    expect(CODE_WORDS.length).toBeGreaterThan(300)
+  })
+
+  it('never put two groups in one room, and come free again', async () => {
+    const { ask, clock } = newServer()
+    const create = () => ask({ type: 'create', name: 'X', game: 'sudoku', level: 'easy' }).then(({ room }) => room.code)
+    const codes: string[] = []
+    for (let i = 0; i < 100; i++) codes.push(await create())
+    expect(new Set(codes).size).toBe(100)
+    // Many more rooms than words, over time.
+    for (let day = 0; day < 10; day++) {
+      clock.now += ROOM_EXPIRES_MS + 1
+      for (let i = 0; i < 100; i++) await create()
+    }
+  })
+})
+
+describe('the list of rooms', () => {
+  it('shows every open room of every game, waiting ones first, without secrets', async () => {
+    const { ask, send, players, start } = await newRoom(2)
+    const other = await ask({ type: 'create', name: 'Zoe', game: 'queens', level: 'hard' })
+    await start()
+    const { body } = await send({ type: 'rooms' })
+    const { rooms } = body as unknown as { rooms: RoomSummary[] }
+    expect(rooms).toMatchObject([
+      { code: other.room.code, host: 'Zoe', game: 'queens', level: 'hard', players: 1, racing: false },
+      { host: 'A', game: 'sudoku', players: 2, racing: true },
+    ])
+    for (const { token } of [...players, other]) expect(JSON.stringify(rooms)).not.toContain(token)
+  })
+
+  it('leaves out rooms that everybody closed', async () => {
+    const { ask, clock } = await newRoom(2)
+    clock.now += 80_000
+    expect(await ask({ type: 'rooms' })).toMatchObject({ rooms: [] })
   })
 })
 

@@ -70,7 +70,8 @@ Every game has:
 ## Races
 
 The button with the two people in the header opens the race page. One player creates a room and
-shares its five-letter code (or the invite link, `/race/CODE`); the others join with it. The host
+shares its code, a plain word such as TIGER (or the invite link, `/race/tiger`); the others join
+with it, or pick the room from the list of all open rooms on the race page. The host
 picks the game and level and starts the race, everyone gets the same puzzle after a countdown, and
 the first to solve it wins. The room keeps count of wins from race to race.
 
@@ -150,7 +151,7 @@ src/
   lib/           sound effects, storage, scoring, records and formatting
 server/          race rooms: the rules, the request handler and where rooms are stored
 netlify/functions/
-                 the race server on Netlify, and a daily clean-up of abandoned rooms
+                 the race server on Netlify, and an hourly clean-up of abandoned rooms
 ```
 
 For races, each game's `race.ts` says how to deal a puzzle from a seed, how to measure progress and
