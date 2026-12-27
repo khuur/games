@@ -32,6 +32,7 @@ interface Player {
   token: string
   name: string
   wins: number
+  ready: boolean
   seenAt: number
 }
 
@@ -82,6 +83,7 @@ const newPlayer = (name: string, now: number): Player => ({
   token: crypto.randomUUID(),
   name,
   wins: 0,
+  ready: false,
   seenAt: now,
 })
 
@@ -178,18 +180,35 @@ export function sync(room: Room, token: string, report: RaceReport | undefined, 
 
 const isRunning = (room: Room) => room.round !== null && !isDecided(room.round)
 
+const withNobodyReady = (players: Player[]) => players.map((player) => ({ ...player, ready: false }))
+
+/** The host needn't say so: they are the one who starts. */
+const isReady = (room: Room, player: Player) => player.id === room.hostId || player.ready
+
+export function setReady(room: Room, token: string, ready: boolean): Room {
+  const player = playerOf(room, token)
+  if (player.ready === ready) return room
+  return { ...room, players: room.players.map((other) => (other === player ? { ...other, ready } : other)) }
+}
+
 export function setup(room: Room, token: string, game: string, level: string): Room {
   requireHost(room, token)
-  return { ...room, game, level }
+  if (game === room.game && level === room.level) return room
+  // Whoever was ready was ready for something else.
+  return { ...room, game, level, players: withNobodyReady(room.players) }
 }
 
 export function start(room: Room, token: string, now: number): Room {
   requireHost(room, token)
   if (isRunning(room)) throw new RaceError('round-running')
   if (room.players.length < MIN_RACERS) throw new RaceError('too-few-players')
+  // Whoever isn't ready sits this one out, so nobody can hold up the room.
+  const racers = room.players.filter((player) => isReady(room, player))
+  if (racers.length < MIN_RACERS) throw new RaceError('nobody-ready')
   const number = room.roundsPlayed + 1
   return {
     ...room,
+    players: withNobodyReady(room.players),
     roundsPlayed: number,
     round: {
       number,
@@ -197,7 +216,7 @@ export function start(room: Room, token: string, now: number): Room {
       level: room.level,
       seed: randomInteger(2 ** 32),
       startAt: now + COUNTDOWN_MS,
-      racers: room.players.map(({ id, name }) => ({ id, name, progress: 0, finishedMs: null, out: false })),
+      racers: racers.map(({ id, name }) => ({ id, name, progress: 0, finishedMs: null, out: false })),
       winnerId: null,
     },
   }
@@ -229,7 +248,13 @@ export function viewFor(room: Room, player: Pick<Player, 'id'>, now: number): Ro
     hostId,
     game,
     level,
-    players: room.players.map(({ id, name, wins, seenAt }) => ({ id, name, wins, away: now - seenAt > AWAY_AFTER_MS })),
+    players: room.players.map((other) => ({
+      id: other.id,
+      name: other.name,
+      wins: other.wins,
+      ready: isReady(room, other),
+      away: now - other.seenAt > AWAY_AFTER_MS,
+    })),
     round,
     now,
   }

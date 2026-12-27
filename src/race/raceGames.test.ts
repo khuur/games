@@ -68,6 +68,10 @@ describe('racing every game', () => {
     expect(rules.slips?.(first) ?? 0).toBe(0)
   }, 30_000)
 
+  it.each(GAMES)('explains in the lobby what a race changes about $title', ({ id, raceNote }) => {
+    expect(Boolean(raceNote)).toBe(Boolean(RULES[id].slips ?? RULES[id].lossIsFinal))
+  })
+
   it('refuses levels it does not know', () => {
     expect(() => RULES.sudoku.deal('impossible', seededRandom(1))).toThrow('Unknown level')
   })

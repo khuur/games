@@ -41,6 +41,8 @@ export interface GameInfo {
   Icon: ComponentType
   /** The levels a race can be held on, easiest first. Each game's race.ts deals them. */
   raceLevels: readonly RaceLevel[]
+  /** What a race changes about this game, for its rules in the lobby. */
+  raceNote?: string
   /** The game itself. Its code loads the first time it is needed. */
   Game: ComponentType<GameProps>
   /** Contents of the "How to play" dialog, loaded the same way. */
@@ -153,6 +155,7 @@ export const GAMES: readonly GameInfo[] = [
       { id: 'classic', name: 'Classic' },
       { id: 'hard', name: 'Hard' },
     ],
+    raceNote: 'Run out of guesses and you are out of the race.',
     ...lazyGame(() => import('./code-breaker/CodeBreakerGame'), 'CodeBreakerGame', () => import('./code-breaker/CodeBreakerHelp'), 'CodeBreakerHelp'),
   },
   {
@@ -164,6 +167,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: MinesweeperIcon,
     raceLevels: GRADES,
+    raceNote: 'Opening a mine freezes your board for 5 seconds. Then take it back and carry on.',
     ...lazyGame(() => import('./minesweeper/MinesweeperGame'), 'MinesweeperGame', () => import('./minesweeper/MinesweeperHelp'), 'MinesweeperHelp'),
   },
   {
@@ -175,6 +179,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: SudokuIcon,
     raceLevels: GRADES,
+    raceNote: 'A wrong digit freezes your board for 5 seconds.',
     ...lazyGame(() => import('./sudoku/SudokuGame'), 'SudokuGame', () => import('./sudoku/SudokuHelp'), 'SudokuHelp'),
   },
   {
@@ -186,6 +191,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: NonogramIcon,
     raceLevels: GRADES,
+    raceNote: 'Filling a wrong cell freezes your board for 5 seconds.',
     ...lazyGame(() => import('./nonogram/NonogramGame'), 'NonogramGame', () => import('./nonogram/NonogramHelp'), 'NonogramHelp'),
   },
   {
@@ -197,6 +203,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: QueensIcon,
     raceLevels: GRADES,
+    raceNote: 'A misplaced queen freezes your board for 5 seconds.',
     ...lazyGame(() => import('./queens/QueensGame'), 'QueensGame', () => import('./queens/QueensHelp'), 'QueensHelp'),
   },
   {
@@ -230,6 +237,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: SkyscrapersIcon,
     raceLevels: GRADES,
+    raceNote: 'A wrong height freezes your board for 5 seconds.',
     ...lazyGame(
       () => import('./skyscrapers/SkyscrapersGame'),
       'SkyscrapersGame',
@@ -246,6 +254,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: CalcudokuIcon,
     raceLevels: GRADES,
+    raceNote: 'A wrong digit freezes your board for 5 seconds.',
     ...lazyGame(() => import('./calcudoku/CalcudokuGame'), 'CalcudokuGame', () => import('./calcudoku/CalcudokuHelp'), 'CalcudokuHelp'),
   },
   {
@@ -257,6 +266,7 @@ export const GAMES: readonly GameInfo[] = [
     group: 'logic',
     Icon: StarBattleIcon,
     raceLevels: GRADES,
+    raceNote: 'A misplaced star freezes your board for 5 seconds.',
     ...lazyGame(
       () => import('./star-battle/StarBattleGame'),
       'StarBattleGame',

@@ -18,6 +18,7 @@ import {
   playerOf,
   RaceError,
   randomCode,
+  setReady,
   setup,
   start,
   summarize,
@@ -37,6 +38,7 @@ const STATUS: Record<RaceErrorCode, number> = {
   'room-full': 409,
   'not-host': 403,
   'too-few-players': 409,
+  'nobody-ready': 409,
   'round-running': 409,
   busy: 503,
 }
@@ -60,7 +62,7 @@ function parseRequest(text: string): RaceRequest | null {
     return null
   }
   if (typeof body !== 'object' || body === null) return null
-  const { type, name, code: typedCode, token, game, level, report } = body as Record<string, unknown>
+  const { type, name, code: typedCode, token, game, level, report, ready } = body as Record<string, unknown>
 
   if (type === 'create') return isText(name) && isId(game) && isId(level) ? { type, name, game, level } : null
   if (type === 'rooms') return { type }
@@ -69,6 +71,7 @@ function parseRequest(text: string): RaceRequest | null {
   if (type === 'join') return isText(name) ? { type, code, name } : null
   if (!isText(token)) return null
   if (type === 'sync') return { type, code, token, report: parseReport(report) }
+  if (type === 'ready') return typeof ready === 'boolean' ? { type, code, token, ready } : null
   if (type === 'setup') return isId(game) && isId(level) ? { type, code, token, game, level } : null
   if (type === 'start' || type === 'lobby' || type === 'leave') return { type, code, token }
   return null
@@ -85,6 +88,8 @@ function apply(room: Room, request: Exclude<RaceRequest, { type: 'create' | 'roo
     }
     case 'sync':
       return { next: sync(room, request.token, request.report, now), token: request.token }
+    case 'ready':
+      return { next: setReady(room, request.token, request.ready), token: request.token }
     case 'setup':
       return { next: setup(room, request.token, request.game, request.level), token: request.token }
     case 'start':

@@ -50,6 +50,7 @@ async function twoPlayers() {
   await settled(host.create('Ana', 'sudoku', 'easy'))
   const guest = open()
   await settled(guest.join(host.getSnapshot().room!.code, 'Bor'))
+  await settled(guest.setReady(true))
   await tick(2500)
   return { host, guest }
 }

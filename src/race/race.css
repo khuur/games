@@ -296,12 +296,66 @@
 }
 
 .race-panel .race-status,
-.race-status {
+.race-tag.is-ready {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.race-rules {
+  display: grid;
   grid-column: 1 / -1;
-  margin: 4px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 28px;
+}
+
+.race-rules > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+}
+
+.race-game-rules {
+  display: grid;
+  gap: 10px;
+}
+
+/* In a game's help the rules come first; the controls and tips that follow are a press away. */
+.race-game-rules > h3,
+.race-game-rules > h3 ~ * {
+  display: none;
+}
+
+.race-rules .help-rules li {
+  align-items: flex-start;
+  line-height: 1.35;
+}
+
+.race-rules .help-rules li::before {
+  margin-top: -2px;
+}
+
+.race-footer {
+  position: sticky;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-card);
+}
+
+.race-status {
+  margin: 0;
   color: var(--text-muted);
   font-weight: 700;
-  text-align: center;
+  line-height: 1.3;
 }
 
 .race-status.is-error {
@@ -310,9 +364,8 @@
 
 .race-actions {
   display: flex;
-  grid-column: 1 / -1;
-  justify-content: center;
-  gap: 10px;
+  flex: none;
+  gap: 8px;
 }
 
 /* The race: everyone's progress on top, the game below. */
@@ -597,8 +650,20 @@
 }
 
 @media (max-width: 640px) {
-  .race-lobby {
+  .race-lobby,
+  .race-rules {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .race-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .race-actions .button {
+    flex: 1;
   }
 }
 

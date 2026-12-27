@@ -71,10 +71,13 @@ Every game has:
 
 The button with the two people in the header opens the race page. One player creates a room and
 shares its code, a plain word such as TIGER (or the invite link, `/race/tiger`); the others join
-with it, or pick the room from the list of all open rooms on the race page. The host
-picks the game and level and starts the race, everyone gets the same puzzle after a countdown, and
-the first to solve it wins. The room keeps count of wins from race to race.
+with it, or pick the room from the list of all open rooms on the race page. The host picks the game
+and level, the lobby explains the rules, and the guests press **I'm ready**. When the host starts
+the race, everyone who is ready gets the same puzzle after a countdown, and the first to solve it
+wins. The room keeps count of wins from race to race.
 
+- Guests who aren't ready sit the race out, so nobody can hold up the room. Picking another game or
+  level asks everyone again.
 - Everyone's progress shows above the board. If all others give up or leave, the last one wins.
 - No hints and no auto-solver. In games that show right away whether a move was right (Minesweeper,
   Sudoku, Nonogram, Queens, Star Battle, Skyscrapers and Calcudoku) a mistake freezes the board for

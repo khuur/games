@@ -30,6 +30,8 @@ export type RaceRequest =
   | { type: 'rooms' }
   /** Sent every second or two: says the player is still there, and how far along. */
   | { type: 'sync'; code: string; token: string; report?: RaceReport }
+  /** A guest says they are ready for the next race, or takes it back. */
+  | { type: 'ready'; code: string; token: string; ready: boolean }
   /** The rest is for the host only, except leaving. */
   | { type: 'setup'; code: string; token: string; game: string; level: string }
   | { type: 'start'; code: string; token: string }
@@ -52,6 +54,7 @@ export type RaceErrorCode =
   | 'room-full'
   | 'not-host'
   | 'too-few-players'
+  | 'nobody-ready'
   | 'round-running'
   | 'busy'
 
@@ -59,6 +62,8 @@ export interface PlayerView {
   id: string
   name: string
   wins: number
+  /** Wants to be in the next race. The host always is: starting it is up to them. */
+  ready: boolean
   /** Not heard from for a while: a closed tab, a locked phone or a lost connection. */
   away: boolean
 }
@@ -106,6 +111,9 @@ export interface RoomSummary {
   players: number
   racing: boolean
 }
+
+/** Who will be in the next race if it starts now. */
+export const readyPlayers = (room: Pick<RoomView, 'players'>) => room.players.filter((player) => player.ready)
 
 /** Someone has won, or nobody is left racing, so the next round can start. */
 export const isDecided = (round: Pick<RoundView, 'winnerId' | 'racers'>) =>

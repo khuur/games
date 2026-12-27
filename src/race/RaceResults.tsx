@@ -1,9 +1,10 @@
 import { Flag, Repeat, Settings2, Trophy } from 'lucide-react'
 import { useId } from 'react'
 import { Dialog, DialogCloseButton } from '../components/Dialog'
-import { MIN_RACERS, placeOf, standings, type RoomView, type RoundView } from './protocol'
+import { MIN_RACERS, placeOf, readyPlayers, standings, type RoomView, type RoundView } from './protocol'
 import { racerStatus } from './racerStatus'
 import { roomClient } from './roomClient'
+import { ReadyButton, StartButton } from './StartControls'
 
 interface RaceResultsProps {
   room: RoomView
@@ -25,7 +26,9 @@ export function RaceResults({ room, round, decided, onClose }: RaceResultsProps)
   const note = (() => {
     if (!decided) return 'The others are still racing.'
     if (!enough) return 'Everyone else has left the room.'
-    return isHost ? null : `Waiting for ${host?.name ?? 'the host'} to start the next race.`
+    if (isHost) return readyPlayers(room).length < MIN_RACERS ? 'Waiting for someone to be ready for another.' : null
+    const ready = room.players.find((player) => player.id === room.you)?.ready
+    return ready ? `Waiting for ${host?.name ?? 'the host'} to start the next race.` : 'Up for another?'
   })()
 
   return (
@@ -68,17 +71,15 @@ export function RaceResults({ room, round, decided, onClose }: RaceResultsProps)
               <Settings2 aria-hidden="true" />
               Change game
             </button>
-            {enough && (
-              <button type="button" className="button button-primary" data-autofocus onClick={() => void roomClient.start()}>
-                <Repeat aria-hidden="true" />
-                Race again
-              </button>
-            )}
+            {enough && <StartButton room={room} icon={<Repeat aria-hidden="true" />} label="Race again" />}
           </>
         ) : (
-          <button type="button" className="button" onClick={roomClient.leave}>
-            Leave the room
-          </button>
+          <>
+            <button type="button" className="button" onClick={roomClient.leave}>
+              Leave the room
+            </button>
+            {!isHost && enough && <ReadyButton room={room} />}
+          </>
         )}
       </div>
     </Dialog>

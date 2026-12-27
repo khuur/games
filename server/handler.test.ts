@@ -34,12 +34,14 @@ async function newRoom(count: number) {
   }
   const sync = (i: number, outcome: 'solved' | 'out' | null = null, progress = 0, round = 1) =>
     ask({ type: 'sync', code, token: players[i].token, report: { round, progress, outcome } }).then(({ room }) => room)
+  const ready = (i: number, is = true) => ask({ type: 'ready', code, token: players[i].token, ready: is })
   const start = async () => {
+    for (let i = 1; i < players.length; i++) await ready(i).catch(() => {})
     const { room } = await ask({ type: 'start', code, token: players[0].token })
     clock.now += COUNTDOWN_MS
     return room
   }
-  return { ...server, code, players, sync, start }
+  return { ...server, code, players, sync, ready, start }
 }
 
 describe('rooms', () => {
@@ -160,6 +162,33 @@ describe('races', () => {
     expect((await send({ type: 'setup', code, token: guest.token, game: 'hanoi', level: '4' })).body.error).toBe('not-host')
   })
 
+  it('only takes the players who said they are ready, and asks again every time', async () => {
+    const { ask, send, code, players, ready, sync, clock } = await newRoom(3)
+    const host = players[0].token
+    const readiness = async () => (await sync(0)).players.map((player) => player.ready)
+    expect((await send({ type: 'start', code, token: host })).body.error).toBe('nobody-ready')
+    await ready(1)
+    await ready(2)
+    await ready(2, false)
+    expect(await readiness()).toEqual([true, true, false])
+    const { room } = await ask({ type: 'start', code, token: host })
+    expect(room.round!.racers.map((racer) => racer.id)).toEqual([players[0].id, players[1].id])
+    expect(await readiness()).toEqual([true, false, false])
+    clock.now += COUNTDOWN_MS
+    // The one sitting out can neither win nor hold anything up.
+    expect((await sync(2, 'solved', 1)).round!.winnerId).toBeNull()
+    expect((await sync(1, 'solved', 1)).round!.winnerId).toBe(players[1].id)
+  })
+
+  it('asks again when the host picks something else', async () => {
+    const { ask, code, players, ready } = await newRoom(2)
+    const setup = async (level: string) =>
+      (await ask({ type: 'setup', code, token: players[0].token, game: 'sudoku', level })).room.players[1].ready
+    await ready(1)
+    expect(await setup('easy')).toBe(true)
+    expect(await setup('hard')).toBe(false)
+  })
+
   it('gives everyone the same puzzle and start, and the first to solve it the win', async () => {
     const { clock, start, sync, players } = await newRoom(3)
     const started = await start()
@@ -189,7 +218,8 @@ describe('races', () => {
   })
 
   it('ignores reports from before the start and from other rounds', async () => {
-    const { ask, code, players, sync, clock } = await newRoom(2)
+    const { ask, code, players, sync, clock, ready } = await newRoom(2)
+    await ready(1)
     await ask({ type: 'start', code, token: players[0].token })
     expect((await sync(0, 'solved', 1)).round!.winnerId).toBeNull()
     clock.now += COUNTDOWN_MS
@@ -217,6 +247,7 @@ describe('races', () => {
     await sync(1, 'solved', 1)
     const lobby = await ask({ type: 'lobby', code, token: host })
     expect(lobby.room.round).toBeNull()
+    players.push({ id: late.room.you, token: late.token })
     const next = await start()
     expect(next.round).toMatchObject({ number: 2 })
     expect(next.round!.racers).toHaveLength(3)

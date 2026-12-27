@@ -4,34 +4,41 @@ import { GamePicker } from '../components/GamePicker'
 import type { GameInfo } from '../games'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { plural } from '../lib/format'
-import { isDecided, MAX_PLAYERS, MIN_RACERS, type RoomView } from './protocol'
+import { isDecided, MAX_PLAYERS, MIN_RACERS, readyPlayers, type RoomView } from './protocol'
 import { inviteLink } from './racePath'
 import { RacerTrack } from './RacerTrack'
+import { RaceRules } from './RaceRules'
 import { roomClient } from './roomClient'
+import { ReadyButton, StartButton } from './StartControls'
 
 interface RaceLobbyProps {
   games: readonly GameInfo[]
   room: RoomView
   offline: boolean
   error: string | null
+  onShowHelp: () => void
 }
 
-/** Where players gather: the code to share, who is here, and the game the host picks. */
-export function RaceLobby({ games, room, offline, error }: RaceLobbyProps) {
+/** Where players gather: the code to share, who is here and ready, the game the host picks and its rules. */
+export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobbyProps) {
   const [picking, setPicking] = useState(false)
   const isHost = room.you === room.hostId
   const host = room.players.find((player) => player.id === room.hostId)
   const game = games.find((candidate) => candidate.id === room.game) ?? games[0]
   const running = room.round !== null && !isDecided(room.round)
   const enough = room.players.length >= MIN_RACERS
+  const ready = readyPlayers(room)
+  const iAmReady = ready.some((player) => player.id === room.you)
 
   const status = (() => {
     if (offline) return 'Connection lost. Reconnecting…'
     if (error) return error
-    if (running) return 'A race is on. You are in the next one.'
+    if (running) return 'A race is on. You can join the next one.'
     if (!enough) return 'Share the code, and wait for someone to join.'
-    if (isHost) return 'Everyone here? Start when you are ready.'
-    return `Waiting for ${host?.name ?? 'the host'} to start.`
+    if (!isHost) return iAmReady ? `Waiting for ${host?.name ?? 'the host'} to start.` : 'Read the rules, then say you are ready.'
+    if (ready.length === room.players.length) return 'Everyone is ready. Start the race!'
+    if (ready.length < MIN_RACERS) return 'Waiting for the others to be ready.'
+    return 'Some are not ready yet. They sit out if you start now.'
   })()
 
   return (
@@ -57,6 +64,12 @@ export function RaceLobby({ games, room, offline, error }: RaceLobbyProps) {
                 </span>
               )}
               {player.away && <span className="race-tag">Away</span>}
+              {player.id !== room.hostId && (
+                <span className={`race-tag${player.ready ? ' is-ready' : ''}`}>
+                  {player.ready && <Check aria-hidden="true" />}
+                  {player.ready ? 'Ready' : 'Not ready'}
+                </span>
+              )}
               {player.wins > 0 && (
                 <span className="race-wins" title={plural(player.wins, 'win')}>
                   <Trophy aria-hidden="true" /> {player.wins}
@@ -110,26 +123,24 @@ export function RaceLobby({ games, room, offline, error }: RaceLobbyProps) {
         )}
       </section>
 
-      <p className={`race-status${offline || error ? ' is-error' : ''}`} role="status">
-        {status}
-      </p>
+      <RaceRules game={game} onShowHelp={onShowHelp} />
 
-      <div className="race-actions">
-        <button type="button" className="button" onClick={roomClient.leave}>
-          <LogOut aria-hidden="true" />
-          Leave
-        </button>
-        {isHost && (
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={!enough || running}
-            onClick={() => void roomClient.start()}
-          >
-            <Flag aria-hidden="true" />
-            Start race
+      {/* Stays in view on small screens, where the rules push it down. */}
+      <div className="race-footer">
+        <p className={`race-status${offline || error ? ' is-error' : ''}`} role="status">
+          {status}
+        </p>
+        <div className="race-actions">
+          <button type="button" className="button" onClick={roomClient.leave}>
+            <LogOut aria-hidden="true" />
+            Leave
           </button>
-        )}
+          {isHost ? (
+            <StartButton room={room} disabled={running} icon={<Flag aria-hidden="true" />} label="Start race" />
+          ) : (
+            <ReadyButton room={room} />
+          )}
+        </div>
       </div>
 
       {picking && (

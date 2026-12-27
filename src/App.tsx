@@ -192,7 +192,14 @@ export default function App() {
 
       {onRacePage ? (
         <main className="game race" aria-label="Race">
-          <RacePage games={GAMES} suggested={lastGame} snapshot={roomSnapshot} pathname={pathname} paused={helpOpen} />
+          <RacePage
+            games={GAMES}
+            suggested={lastGame}
+            snapshot={roomSnapshot}
+            pathname={pathname}
+            paused={helpOpen}
+            onShowHelp={() => setHelpFor(game.id)}
+          />
         </main>
       ) : (
         <main className="game" aria-label={game.title}>

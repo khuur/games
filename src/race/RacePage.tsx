@@ -16,10 +16,12 @@ interface RacePageProps {
   pathname: string
   /** True while the site covers the page, for example with the help dialog. */
   paused: boolean
+  /** Opens the help of the room's game. */
+  onShowHelp: () => void
 }
 
 /** Racing friends: getting into a room, its lobby, and the races themselves. */
-export function RacePage({ games, suggested, snapshot, pathname, paused }: RacePageProps) {
+export function RacePage({ games, suggested, snapshot, pathname, paused, onShowHelp }: RacePageProps) {
   const { room, entering, error, offline } = snapshot
   const invite = codeInPath(pathname)
 
@@ -60,5 +62,5 @@ export function RacePage({ games, suggested, snapshot, pathname, paused }: RaceP
       />
     )
   }
-  return <RaceLobby games={games} room={room} offline={offline} error={error} />
+  return <RaceLobby games={games} room={room} offline={offline} error={error} onShowHelp={onShowHelp} />
 }

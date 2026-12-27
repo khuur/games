@@ -29,6 +29,7 @@ const ERROR_TEXT: Record<RaceErrorCode, string> = {
   'room-full': 'That room is full.',
   'not-host': 'Only the host can do that.',
   'too-few-players': 'You need someone to race against first.',
+  'nobody-ready': 'Nobody else is ready yet.',
   'round-running': 'This race is still running.',
   busy: 'The race server is busy. Try again.',
 }
@@ -113,6 +114,7 @@ export class RoomClient {
   join = (code: string, name: string) => this.#enter({ type: 'join', code, name })
 
   setup = (game: string, level: string) => this.#act((session) => ({ type: 'setup', ...session, game, level }))
+  setReady = (ready: boolean) => this.#act((session) => ({ type: 'ready', ...session, ready }))
   start = () => this.#act((session) => ({ type: 'start', ...session }))
   backToLobby = () => this.#act((session) => ({ type: 'lobby', ...session }))
 
