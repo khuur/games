@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { GameInfo } from '../games'
 
@@ -16,7 +17,7 @@ const ROOMY_TAB = 108
 /**
  * Switches between games. Real links, so each game has its own address. Full names show when
  * every tab has room for one, short names otherwise. When the tabs don't all fit, the strip
- * scrolls sideways and fades at the edge that has more to show.
+ * scrolls sideways, with an arrow to press at each edge that has more to show.
  */
 export function GameTabs({ games, currentId, onSelect }: GameTabsProps) {
   const navRef = useRef<HTMLElement>(null)
@@ -67,6 +68,12 @@ export function GameTabs({ games, currentId, onSelect }: GameTabsProps) {
     nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
   }, [currentId])
 
+  /** Moves on by most of what is showing, so the last tab in view stays in view as a guide. */
+  const page = (direction: -1 | 1) => {
+    const nav = navRef.current
+    nav?.scrollBy({ left: direction * nav.clientWidth * 0.75, behavior: 'smooth' })
+  }
+
   const handleClick = (event: MouseEvent<HTMLAnchorElement>, game: GameInfo) => {
     // Leave ctrl/cmd/middle clicks to the browser, so they still open a new tab.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -75,29 +82,42 @@ export function GameTabs({ games, currentId, onSelect }: GameTabsProps) {
   }
 
   return (
-    <nav
-      ref={navRef}
-      className={`game-tabs${roomy ? ' is-roomy' : ''}`}
-      aria-label="Games"
-      data-overflow={overflow}
-      onScroll={measure}
-    >
-      <div className="game-tabs-track" style={{ '--tab-count': games.length, '--active-tab': activeIndex } as CSSProperties}>
-        {activeIndex >= 0 && <span className="game-tabs-indicator" aria-hidden="true" />}
-        {games.map((game) => (
-          <a
-            key={game.id}
-            href={game.path}
-            className="game-tab"
-            aria-current={game.id === currentId ? 'page' : undefined}
-            onClick={(event) => handleClick(event, game)}
-          >
-            <game.Icon />
-            <span className="game-tab-label">{game.title}</span>
-            <span className="game-tab-label short">{game.shortTitle}</span>
-          </a>
-        ))}
-      </div>
-    </nav>
+    <div className="game-tabs-frame">
+      <nav
+        ref={navRef}
+        className={`game-tabs${roomy ? ' is-roomy' : ''}`}
+        aria-label="Games"
+        data-overflow={overflow}
+        onScroll={measure}
+      >
+        <div className="game-tabs-track" style={{ '--tab-count': games.length, '--active-tab': activeIndex } as CSSProperties}>
+          {activeIndex >= 0 && <span className="game-tabs-indicator" aria-hidden="true" />}
+          {games.map((game) => (
+            <a
+              key={game.id}
+              href={game.path}
+              className="game-tab"
+              aria-current={game.id === currentId ? 'page' : undefined}
+              onClick={(event) => handleClick(event, game)}
+            >
+              <game.Icon />
+              <span className="game-tab-label">{game.title}</span>
+              <span className="game-tab-label short">{game.shortTitle}</span>
+            </a>
+          ))}
+        </div>
+      </nav>
+      {/* For the pointer only: the keyboard reaches every tab, and brings it into view, by itself. */}
+      {(overflow === 'left' || overflow === 'both') && (
+        <button type="button" className="game-tabs-arrow is-left" tabIndex={-1} aria-hidden="true" onClick={() => page(-1)}>
+          <ChevronLeft />
+        </button>
+      )}
+      {(overflow === 'right' || overflow === 'both') && (
+        <button type="button" className="game-tabs-arrow is-right" tabIndex={-1} aria-hidden="true" onClick={() => page(1)}>
+          <ChevronRight />
+        </button>
+      )}
+    </div>
   )
 }

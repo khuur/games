@@ -54,12 +54,19 @@
 }
 
 /* Game tabs: a segmented control whose highlight slides over to the active game. When the tabs
-   don't all fit (on phones), the strip scrolls sideways and fades at the edge with more to show. */
+   don't all fit (on phones), the strip scrolls sideways, with an arrow at each edge that has more to show. */
+
+.game-tabs-frame {
+  position: relative;
+  grid-area: tabs;
+  min-width: 0;
+}
 
 .game-tabs {
   --tab-min: 88px;
-  grid-area: tabs;
   overflow-x: auto;
+  /* Tabs reached with the keyboard stop clear of the arrows. */
+  scroll-padding-inline: 52px;
   overscroll-behavior-x: contain;
   padding: 4px;
   border: 1px solid var(--border);
@@ -73,15 +80,51 @@
 }
 
 .game-tabs[data-overflow='right'] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 76px), transparent calc(100% - 36px));
 }
 
 .game-tabs[data-overflow='left'] {
-  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 76px), transparent calc(100% - 36px));
 }
 
 .game-tabs[data-overflow='both'] {
-  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent 36px, #000 76px, #000 calc(100% - 76px), transparent calc(100% - 36px));
+}
+
+.game-tabs-arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-tab);
+  color: var(--text);
+  cursor: pointer;
+  transform: translateY(-50%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-tabs-arrow.is-left {
+  left: 6px;
+}
+
+.game-tabs-arrow.is-right {
+  right: 6px;
+}
+
+.game-tabs-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.game-tabs-arrow:active {
+  transform: translateY(-50%) scale(0.94);
 }
 
 .game-tabs-track {
