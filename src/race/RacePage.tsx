@@ -35,9 +35,9 @@ export function RacePage({ games, suggested, snapshot, pathname, paused, onShowH
         entering={entering}
         offline={offline}
         error={error}
-        onCreate={async (name) => {
+        onCreate={async (name, maxPlayers) => {
           const level = suggested.raceLevels[Math.min(1, suggested.raceLevels.length - 1)]
-          if (await roomClient.create(name, suggested.id, level.id)) navigate(RACE_PATH, { replace: true })
+          if (await roomClient.create(name, suggested.id, level.id, maxPlayers)) navigate(RACE_PATH, { replace: true })
         }}
         onJoin={async (code, name) => {
           if (await roomClient.join(code, name)) navigate(RACE_PATH, { replace: true })

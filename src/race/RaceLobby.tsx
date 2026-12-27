@@ -4,7 +4,7 @@ import { GamePicker } from '../components/GamePicker'
 import type { GameInfo } from '../games'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { plural } from '../lib/format'
-import { isDecided, MAX_PLAYERS, MIN_RACERS, readyPlayers, type RoomView } from './protocol'
+import { DUEL_PLAYERS, isDecided, MIN_RACERS, readyPlayers, type RoomView } from './protocol'
 import { inviteLink } from './racePath'
 import { RacerTrack } from './RacerTrack'
 import { RaceRules } from './RaceRules'
@@ -34,10 +34,14 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
     if (offline) return 'Connection lost. Reconnecting…'
     if (error) return error
     if (running) return 'A race is on. You can join the next one.'
-    if (!enough) return 'Share the code, and wait for someone to join.'
+    if (!enough) {
+      return room.maxPlayers === DUEL_PLAYERS
+        ? 'Tell your opponent the code, and wait for them to join.'
+        : 'Share the code, and wait for someone to join.'
+    }
     if (!isHost) return iAmReady ? `Waiting for ${host?.name ?? 'the host'} to start.` : 'Read the rules, then say you are ready.'
     if (ready.length === room.players.length) return 'Everyone is ready. Start the race!'
-    if (ready.length < MIN_RACERS) return 'Waiting for the others to be ready.'
+    if (ready.length < MIN_RACERS) return room.maxPlayers === DUEL_PLAYERS ? 'Waiting for your opponent to be ready.' : 'Waiting for the others to be ready.'
     return 'Some are not ready yet. They sit out if you start now.'
   })()
 
@@ -51,7 +55,7 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
 
       <section className="race-panel" aria-label="Players">
         <h2>
-          Players <span className="race-count">{`${room.players.length} of ${MAX_PLAYERS}`}</span>
+          Players <span className="race-count">{`${room.players.length} of ${room.maxPlayers}`}</span>
         </h2>
         <ul className="race-players">
           {room.players.map((player) => (

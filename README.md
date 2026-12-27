@@ -69,8 +69,9 @@ Every game has:
 
 ## Races
 
-The button with the two people in the header opens the race page. One player creates a room and
-shares its code, a plain word such as TIGER (or the invite link, `/race/tiger`); the others join
+The button with the two people in the header opens the race page. One player creates a room, either
+for **2 players** or for **up to 8**, and shares its code, a plain word such as TIGER (or the invite
+link, `/race/tiger`); the others join
 with it, or pick the room from the list of all open rooms on the race page. The host picks the game
 and level, the lobby explains the rules, and the guests press **I'm ready**. When the host starts
 the race, everyone who is ready gets the same puzzle after a countdown, and the first to solve it

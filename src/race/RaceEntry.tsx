@@ -1,9 +1,10 @@
 import { DoorOpen, LoaderCircle, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { ChoiceGroup } from '../components/ChoiceGroup'
 import type { GameInfo } from '../games'
 import { useStoredState } from '../hooks/useStoredState'
 import { OpenRooms } from './OpenRooms'
-import { MAX_CODE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_CODE_LENGTH, normalizeCode } from './protocol'
+import { DUEL_PLAYERS, MAX_CODE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_CODE_LENGTH, normalizeCode } from './protocol'
 
 interface RaceEntryProps {
   games: readonly GameInfo[]
@@ -12,16 +13,26 @@ interface RaceEntryProps {
   entering: boolean
   offline: boolean
   error: string | null
-  onCreate: (name: string) => void
+  onCreate: (name: string, maxPlayers: number) => void
   onJoin: (code: string, name: string) => void
   onCancel: () => void
 }
 
 const isName = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_NAME_LENGTH
 
+type Mode = 'duel' | 'group'
+
+const MODES: readonly { value: Mode; label: string }[] = [
+  { value: 'duel', label: `${DUEL_PLAYERS} players` },
+  { value: 'group', label: `Up to ${MAX_PLAYERS} players` },
+]
+
+const isMode = (value: unknown): value is Mode => MODES.some((mode) => mode.value === value)
+
 /** Asks for a name, then opens a new room, joins a friend's with its code, or one from the list. */
 export function RaceEntry({ games, invite, entering, offline, error, onCreate, onJoin, onCancel }: RaceEntryProps) {
   const [name, setName] = useStoredState('race:name', '', isName)
+  const [mode, setMode] = useStoredState<Mode>('race:mode', 'duel', isMode)
   const [code, setCode] = useState(invite)
   const [asked, setAsked] = useState<string | null>(null)
   const nameId = useId()
@@ -62,15 +73,19 @@ export function RaceEntry({ games, invite, entering, offline, error, onCreate, o
   }
 
   const message = asked ?? error
+  const duel = mode === 'duel'
 
   return (
     <div className="race-welcome">
       <form className="race-panel race-entry" onSubmit={submit} noValidate>
+        {/* Whoever is invited joins the room as it is. */}
+        {!invite && <ChoiceGroup label="Players" options={MODES} value={mode} onChange={setMode} />}
         <header>
-          <h2>{invite ? 'You are invited to a race' : 'Race your friends'}</h2>
+          <h2>{invite ? 'You are invited to a race' : duel ? 'One against one' : 'Race your friends'}</h2>
           <p>
-            Everyone in the room gets the same puzzle at the same moment, and the first to solve it wins. For 2 to{' '}
-            {MAX_PLAYERS} players, each on their own device.
+            {invite || !duel
+              ? 'Everyone in the room gets the same puzzle at the same moment, and the first to solve it wins. Each plays on their own device.'
+              : 'You and your opponent get the same puzzle at the same moment, and the first to solve it wins. Each plays on their own device.'}
           </p>
         </header>
 
@@ -120,11 +135,11 @@ export function RaceEntry({ games, invite, entering, offline, error, onCreate, o
           type="button"
           className={`button${invite ? '' : ' button-primary'}`}
           onClick={() => {
-            if (!missing(null)) onCreate(name)
+            if (!missing(null)) onCreate(name, duel ? DUEL_PLAYERS : MAX_PLAYERS)
           }}
         >
           <Plus aria-hidden="true" />
-          Create a room
+          {duel ? `Create a room for ${DUEL_PLAYERS}` : `Create a room for up to ${MAX_PLAYERS}`}
         </button>
       </form>
       <OpenRooms games={games} onJoin={joinRoom} />

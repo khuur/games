@@ -76,6 +76,21 @@ describe('rooms', () => {
     expect(await refusal({ type: 'create', name: 'X'.repeat(5000), game: 'sudoku', level: 'easy' })).toEqual([400, 'bad-request'])
   })
 
+  it('holds two in a room for two, and no odd sizes', async () => {
+    const { ask, send } = newServer()
+    const create = { type: 'create', name: 'Ana', game: 'sudoku', level: 'easy' } as const
+    const { room, token } = await ask({ ...create, maxPlayers: 2 })
+    expect(room.maxPlayers).toBe(2)
+    const guest = await ask({ type: 'join', code: room.code, name: 'Bor' })
+    expect((await send({ type: 'join', code: room.code, name: 'Cene' })).body.error).toBe('room-full')
+    expect(await ask({ type: 'rooms' })).toMatchObject({ rooms: [{ players: 2, maxPlayers: 2 }] })
+    // A seat that comes free can be taken again.
+    await ask({ type: 'leave', code: room.code, token: guest.token })
+    await ask({ type: 'join', code: room.code, name: 'Cene' })
+    expect((await ask({ type: 'sync', code: room.code, token })).room.players).toHaveLength(2)
+    for (const maxPlayers of [1, 9, 2.5, '2']) expect((await send({ ...create, maxPlayers })).body.error).toBe('bad-request')
+  })
+
   it('loses nobody when everyone joins at once', async () => {
     const { ask } = newServer()
     const { room } = await ask({ type: 'create', name: 'Host', game: 'sudoku', level: 'easy' })
@@ -115,7 +130,18 @@ describe('codes', () => {
   it('are different words of 3 to 6 letters', () => {
     expect(CODE_WORDS.filter((word) => !/^[A-Z]{3,6}$/.test(word))).toEqual([])
     expect(new Set(CODE_WORDS).size).toBe(CODE_WORDS.length)
-    expect(CODE_WORDS.length).toBeGreaterThan(300)
+    expect(CODE_WORDS.length).toBeGreaterThan(250)
+  })
+
+  it('are never one letter apart, so a slip leads nowhere', () => {
+    const oneApart = (a: string, b: string): boolean => {
+      if (a.length < b.length) return oneApart(b, a)
+      let same = 0
+      while (same < b.length && a[same] === b[same]) same++
+      return a.slice(same + 1) === b.slice(a.length === b.length ? same + 1 : same)
+    }
+    const close = CODE_WORDS.flatMap((a, i) => CODE_WORDS.slice(i + 1).filter((b) => oneApart(a, b)).map((b) => `${a}/${b}`))
+    expect(close).toEqual([])
   })
 
   it('never put two groups in one room, and come free again', async () => {

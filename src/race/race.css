@@ -35,6 +35,10 @@
   letter-spacing: -0.01em;
 }
 
+.race-entry .choice {
+  flex: 1;
+}
+
 .race-entry header p {
   color: var(--text-muted);
 }

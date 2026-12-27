@@ -7,6 +7,8 @@ export const RACE_ENDPOINT = '/.netlify/functions/race'
 
 export const MIN_RACERS = 2
 export const MAX_PLAYERS = 8
+/** A room for one against one. */
+export const DUEL_PLAYERS = 2
 export const MAX_NAME_LENGTH = 16
 
 /** From pressing Start to the first move. Long enough for every player's next sync to hear of it. */
@@ -24,7 +26,8 @@ export const normalizeCode = (text: string): string =>
     .slice(0, MAX_CODE_LENGTH)
 
 export type RaceRequest =
-  | { type: 'create'; name: string; game: string; level: string }
+  /** `maxPlayers` is how many the room holds; MAX_PLAYERS if left out. */
+  | { type: 'create'; name: string; game: string; level: string; maxPlayers?: number }
   | { type: 'join'; code: string; name: string }
   /** Asks for every open room, to pick one to join. */
   | { type: 'rooms' }
@@ -96,6 +99,7 @@ export interface RoomView {
   hostId: string
   game: string
   level: string
+  maxPlayers: number
   players: PlayerView[]
   round: RoundView | null
   /** The server's clock when it answered. */
@@ -109,6 +113,7 @@ export interface RoomSummary {
   game: string
   level: string
   players: number
+  maxPlayers: number
   racing: boolean
 }
 

@@ -1,33 +1,27 @@
 /**
- * Join codes: plain English words that are easy to say, spell and remember, 3 to 6 letters each.
+ * Join codes: plain English words of 3 to 6 letters that survive being called across a room. They
+ * are common and spelled the way they sound, and words that sound like another one (BEAR, SAIL) are
+ * left out. No two are a single letter apart, so a typing slip never leads into someone else's room.
  * There can be as many rooms at a time as there are words.
  */
 export const CODE_WORDS: readonly string[] = `
-  acorn actor alarm album alley almond amber anchor angel ankle apple april apron arena armor arrow artist atlas
-  attic autumn avenue badge bagel baker ball bamboo banana band banjo barn barrel basket bath beach beacon bean
-  bear beaver bench berry bird bison bloom blue boat bonus book boot bottle bowl box brain branch bread brick
-  bridge broom brush bubble bucket bunny butter button cabin cable cactus cake camel camera camp canal candle
-  candy canoe canvas canyon carbon card carpet carrot castle cat cave cello chalk cheese cherry chess circle
-  circus city clay cliff clock cloud clover coach coast cobra cocoa coffee coin comet copper coral corn cotton
-  cousin cow crab crane crayon crown cube cup daisy dance danger deer denim desert desk dinner disco doctor dog
-  dollar donkey door dragon dream drum duck eagle earth echo egg elbow elf emu engine fabric falcon family farm
-  feast fern ferry fiddle field finger fire fish flag flame flute fog forest fork fossil fox frog frost fruit
-  galaxy garden garlic gate gecko ghost giant ginger glass globe glove goat gold goose grape grass guitar gym
-  hammer harbor hat hawk hazel hedge helmet hero hill hippo hockey honey hook horse hotel house husky ice igloo
-  iguana ink insect iron island ivory jacket jaguar jam jar jazz jelly jet jewel joker judge juice jumbo jungle
-  kayak kettle key king kite kitten kiwi koala ladder lake lamp laptop laser lava leaf legend lemon letter lily
-  lime lion lizard llama lobby locket lotus lucky lunch magic magnet mango maple marble market mask meadow melon
-  mint mirror mitten monkey moon moose motor mouse muffin museum music napkin nectar needle nest night ninja
-  noodle north nugget nut oak oasis ocean olive onion opera orange orbit orchid otter oven owl oyster paddle
-  palace palm panda paper parade park parrot party pasta peach peanut pebble pencil pepper piano pickle picnic
-  pigeon pillow pilot pine pirate pizza planet plum pocket poem pond pony poppy potato prince prism puddle
-  puffin puppet puppy puzzle quartz queen quest quilt quiver rabbit radar radio raft rain ranch raven ribbon
-  rice ring river robin robot rocket roof rose royal ruby rug saddle safari sail salad salmon salt sand scarf
-  school scout seal shadow shark sheep shell ship silk silver singer ski sky sled smile snail snow soap soccer
-  sock sofa soup spark spider spoon spring squid stable star statue steam stone storm studio sugar summer sun
-  sushi swan table taco tango taxi teapot temple tennis tent thumb ticket tiger timber toast tomato torch tower
-  toy trail train travel tree trophy tulip tuna tunnel turkey turtle umpire uncle velvet violet violin vulcan
-  waffle wagon walnut walrus water whale wheel willow window winter wizard wolf wood yacht yard yellow yeti yoga
+  alarm album alley angel ankle apple april arrow artist attic bagel baker ball bamboo banana banjo basil basket
+  bird bonus book bottle brick bridge broom bubble bucket bunny burger button cabin cactus cake camel camera candle
+  canyon carbon card cargo carpet casino cat cheese cherry chess circle city clock cloud clover cobra coffee coin
+  comet cookie copper cotton cowboy crayon crown cube dagger daisy dance desk dinner disco doctor dog dollar door
+  dragon dream drum duck eagle earth egg elbow elf engine falcon family farmer field finger fire fish flag flame
+  flute forest fork fox frog galaxy garden garlic gecko ghost giant glass globe goat goblin gold grape guitar hammer
+  helmet hermit hero hill hippo hockey honey hotdog hotel igloo insect iron jacket jelly jigsaw joker jungle kayak
+  kettle king kite kitten kiwi koala lagoon lamp laptop laser lava leaf legend lemon letter lily lion lizard lobby
+  lucky lunch magic magnet magpie mango maple marble market mask meadow mint mirror monkey moon motor mouse muffin
+  music napkin needle nest ninja noodle nugget nut nutmeg nylon oak ocean olive onion opera orange orbit otter oven
+  owl paddle palace panda papaya parade park parrot party pasta peach peanut pebble pencil pepper piano pickle
+  picnic piglet pillow pilot pirate pizza planet polo pony potato prism puppy puzzle queen rabbit radar radio radish
+  raft raven ribbon rice river robin robot rocket roof ruby rug safari salad salsa salt sandal saturn scarf school
+  scout shadow shark sheep shell silk silver sled smile snail snow soap soccer sock sofa spider spiral sponge spoon
+  spring squid star statue stone storm studio sugar summer sunset sushi swan table taco taxi teapot temple tennis
+  tent ticket tiger toast tomato torch tower toy train travel tree troll tulip tuna tunnel turkey turnip turtle
+  tuxedo uncle velvet viking violin waffle wagon wallet walnut walrus water window winter wolf yellow yeti yoga
   zebra zigzag zipper zoo
 `
   .trim()

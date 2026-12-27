@@ -41,6 +41,8 @@ export interface Room {
   hostId: string
   game: string
   level: string
+  /** Missing in rooms from before there were rooms for two. */
+  maxPlayers?: number
   players: Player[]
   round: RoundView | null
   roundsPlayed: number
@@ -87,9 +89,22 @@ const newPlayer = (name: string, now: number): Player => ({
   seenAt: now,
 })
 
-export function createRoom(code: string, name: string, game: string, level: string, now: number) {
+/** How many players fit into the room. */
+const capacity = (room: Room) => room.maxPlayers ?? MAX_PLAYERS
+
+export function createRoom(code: string, name: string, game: string, level: string, maxPlayers: number, now: number) {
   const host = newPlayer(cleanName(name), now)
-  const room: Room = { code, hostId: host.id, game, level, players: [host], round: null, roundsPlayed: 0, updatedAt: now }
+  const room: Room = {
+    code,
+    hostId: host.id,
+    game,
+    level,
+    maxPlayers,
+    players: [host],
+    round: null,
+    roundsPlayed: 0,
+    updatedAt: now,
+  }
   return { room, player: host }
 }
 
@@ -147,7 +162,7 @@ export function dropSilent(room: Room, now: number, speaker?: string): Room {
 }
 
 export function join(room: Room, name: string, now: number) {
-  if (room.players.length >= MAX_PLAYERS) throw new RaceError('room-full')
+  if (room.players.length >= capacity(room)) throw new RaceError('room-full')
   const player = newPlayer(uniqueName(name, room.players.map((other) => other.name)), now)
   const hostId = room.players.length ? room.hostId : player.id
   return { room: { ...room, hostId, players: [...room.players, player] }, player }
@@ -236,7 +251,15 @@ export function summarize(room: Room, now: number): RoomSummary | null {
   if (!room.players.some((player) => now - player.seenAt <= LISTED_FOR_MS)) return null
   const { code, game, level, players } = dropSilent(room, now)
   const host = players.find((player) => player.id === room.hostId) ?? players[0]
-  return { code, host: host.name, game, level, players: players.length, racing: isRunning(room) }
+  return {
+    code,
+    host: host.name,
+    game,
+    level,
+    players: players.length,
+    maxPlayers: capacity(room),
+    racing: isRunning(room),
+  }
 }
 
 /** The room as one player may see it: without anyone's token. */
@@ -248,6 +271,7 @@ export function viewFor(room: Room, player: Pick<Player, 'id'>, now: number): Ro
     hostId,
     game,
     level,
+    maxPlayers: capacity(room),
     players: room.players.map((other) => ({
       id: other.id,
       name: other.name,

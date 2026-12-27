@@ -47,7 +47,7 @@ async function settled<T>(promise: Promise<T>): Promise<T> {
 
 async function twoPlayers() {
   const host = open()
-  await settled(host.create('Ana', 'sudoku', 'easy'))
+  await settled(host.create('Ana', 'sudoku', 'easy', 8))
   const guest = open()
   await settled(guest.join(host.getSnapshot().room!.code, 'Bor'))
   await settled(guest.setReady(true))

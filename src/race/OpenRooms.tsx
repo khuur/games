@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { GameInfo } from '../games'
-import { MAX_PLAYERS, type RoomSummary } from './protocol'
+import type { RoomSummary } from './protocol'
 import { post } from './roomClient'
 
 const REFRESH_MS = 4000
@@ -59,7 +59,7 @@ export function OpenRooms({ games, onJoin }: OpenRoomsProps) {
           {rooms.map((room) => {
             const game = games.find(({ id }) => id === room.game)
             const level = game?.raceLevels.find(({ id }) => id === room.level)?.name
-            const full = room.players >= MAX_PLAYERS
+            const full = room.players >= room.maxPlayers
             return (
               <li key={room.code}>
                 {game && <game.Icon />}
@@ -68,7 +68,7 @@ export function OpenRooms({ games, onJoin }: OpenRoomsProps) {
                   <span className="picker-blurb">
                     {[game?.title ?? room.game, level].filter(Boolean).join(' · ')}
                     <br />
-                    {`${room.host} · ${room.players} of ${MAX_PLAYERS}${room.racing ? ' · racing now' : ''}`}
+                    {`${room.host} · ${room.players} of ${room.maxPlayers} players${room.racing ? ' · racing now' : ''}`}
                   </span>
                 </span>
                 <button

@@ -1,6 +1,7 @@
 import {
   MAX_PLAYERS,
   MIN_CODE_LENGTH,
+  MIN_RACERS,
   normalizeCode,
   type RaceErrorCode,
   type RaceReport,
@@ -47,6 +48,9 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 /** Games and levels are only names to the server; the browsers know what they mean. */
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{1,32}$/.test(value)
 
+const isRoomSize = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= MIN_RACERS && (value as number) <= MAX_PLAYERS
+
 function parseReport(value: unknown): RaceReport | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const { round, progress, outcome } = value as Record<string, unknown>
@@ -62,9 +66,13 @@ function parseRequest(text: string): RaceRequest | null {
     return null
   }
   if (typeof body !== 'object' || body === null) return null
-  const { type, name, code: typedCode, token, game, level, report, ready } = body as Record<string, unknown>
+  const { type, name, code: typedCode, token, game, level, report, ready, maxPlayers = MAX_PLAYERS } = body as Record<string, unknown>
 
-  if (type === 'create') return isText(name) && isId(game) && isId(level) ? { type, name, game, level } : null
+  if (type === 'create') {
+    return isText(name) && isId(game) && isId(level) && isRoomSize(maxPlayers)
+      ? { type, name, game, level, maxPlayers }
+      : null
+  }
   if (type === 'rooms') return { type }
   const code = isText(typedCode) ? normalizeCode(typedCode) : ''
   if (code.length < MIN_CODE_LENGTH) return null
@@ -106,7 +114,7 @@ async function answer(request: RaceRequest, store: RoomStore, clock: () => numbe
     const now = clock()
     const rooms = (await store.list()).flatMap((room) => summarize(room, now) ?? [])
     // Rooms that wait for players first and full ones last; then by name, so the list doesn't jump about.
-    const rank = (room: RoomSummary) => (room.players >= MAX_PLAYERS ? 2 : room.racing ? 1 : 0)
+    const rank = (room: RoomSummary) => (room.players >= room.maxPlayers ? 2 : room.racing ? 1 : 0)
     rooms.sort((a, b) => rank(a) - rank(b) || (a.code < b.code ? -1 : 1))
     return { ok: true, room: null, rooms }
   }
@@ -114,7 +122,8 @@ async function answer(request: RaceRequest, store: RoomStore, clock: () => numbe
   if (request.type === 'create') {
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
       const now = clock()
-      const { room, player } = createRoom(randomCode(), request.name, request.game, request.level, now)
+      const { name, game, level, maxPlayers = MAX_PLAYERS } = request
+      const { room, player } = createRoom(randomCode(), name, game, level, maxPlayers, now)
       // A word nobody uses any more can be taken over; if it is in use, another gets its turn.
       const taken = await store.read(room.code)
       if (taken && !isExpired(taken.room, now)) continue

@@ -110,7 +110,8 @@ export class RoomClient {
   /** The server's clock, as near as this device can tell. */
   now = (): number => Date.now() + this.#clockOffset
 
-  create = (name: string, game: string, level: string) => this.#enter({ type: 'create', name, game, level })
+  create = (name: string, game: string, level: string, maxPlayers: number) =>
+    this.#enter({ type: 'create', name, game, level, maxPlayers })
   join = (code: string, name: string) => this.#enter({ type: 'join', code, name })
 
   setup = (game: string, level: string) => this.#act((session) => ({ type: 'setup', ...session, game, level }))
