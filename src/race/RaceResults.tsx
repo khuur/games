@@ -1,10 +1,9 @@
-import { Flag, Repeat, Settings2, Trophy } from 'lucide-react'
+import { Flag, Trophy } from 'lucide-react'
 import { useId } from 'react'
 import { Dialog, DialogCloseButton } from '../components/Dialog'
-import { MIN_RACERS, placeOf, readyPlayers, standings, type RoomView, type RoundView } from './protocol'
+import { AfterGame } from './AfterGame'
+import { placeOf, standings, type RoomView, type RoundView } from './protocol'
 import { racerStatus } from './racerStatus'
-import { roomClient } from './roomClient'
-import { ReadyButton, StartButton } from './StartControls'
 
 interface RaceResultsProps {
   room: RoomView
@@ -17,19 +16,8 @@ interface RaceResultsProps {
 /** Who came where, updated live while others are still racing, and the way to the next race. */
 export function RaceResults({ room, round, decided, onClose }: RaceResultsProps) {
   const titleId = useId()
-  const isHost = room.you === room.hostId
-  const host = room.players.find((player) => player.id === room.hostId)
   const winner = round.racers.find((racer) => racer.id === round.winnerId)
   const iWon = winner?.id === room.you
-  const enough = room.players.length >= MIN_RACERS
-
-  const note = (() => {
-    if (!decided) return 'The others are still racing.'
-    if (!enough) return 'Everyone else has left the room.'
-    if (isHost) return readyPlayers(room).length < MIN_RACERS ? 'Waiting for someone to be ready for another.' : null
-    const ready = room.players.find((player) => player.id === room.you)?.ready
-    return ready ? `Waiting for ${host?.name ?? 'the host'} to start the next race.` : 'Up for another?'
-  })()
 
   return (
     <Dialog labelledBy={titleId} onClose={onClose} className="win-dialog race-results">
@@ -58,30 +46,7 @@ export function RaceResults({ room, round, decided, onClose }: RaceResultsProps)
         })}
       </ol>
 
-      {note && (
-        <p className="win-note" role="status">
-          {note}
-        </p>
-      )}
-
-      <div className="dialog-actions">
-        {isHost && decided ? (
-          <>
-            <button type="button" className="button" onClick={() => void roomClient.backToLobby()}>
-              <Settings2 aria-hidden="true" />
-              Change game
-            </button>
-            {enough && <StartButton room={room} icon={<Repeat aria-hidden="true" />} label="Race again" />}
-          </>
-        ) : (
-          <>
-            <button type="button" className="button" onClick={roomClient.leave}>
-              Leave the room
-            </button>
-            {!isHost && enough && <ReadyButton room={room} />}
-          </>
-        )}
-      </div>
+      <AfterGame room={room} decided={decided} again="Race again" />
     </Dialog>
   )
 }

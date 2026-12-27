@@ -4,13 +4,17 @@ import {
   MAX_NAME_LENGTH,
   MAX_PLAYERS,
   MIN_RACERS,
+  type MatchView,
   type RaceErrorCode,
   type RaceReport,
   type RacerView,
   type RoomSummary,
   type RoomView,
   type RoundView,
+  type SeatView,
 } from '../src/race/protocol.ts'
+import { tableRules } from '../src/table/rules/index.ts'
+import { NOBODY, type TableMove, type TableRules } from '../src/table/rules/types.ts'
 import { CODE_WORDS } from './words.ts'
 
 /** A player is shown as away after this long without a sync, and dropped after the second. */
@@ -34,6 +38,18 @@ interface Player {
   wins: number
   ready: boolean
   seenAt: number
+  /** The number of the last game they were part of, so that everyone gets their turn. */
+  playedAt?: number
+}
+
+interface Match {
+  number: number
+  game: string
+  level: string
+  seats: (SeatView & { moves: number })[]
+  winners: number[] | null
+  /** The whole state, secrets included; players get the rules' view of it. */
+  state: unknown
 }
 
 export interface Room {
@@ -45,6 +61,8 @@ export interface Room {
   maxPlayers?: number
   players: Player[]
   round: RoundView | null
+  /** Missing in rooms from before there were games against each other. */
+  match?: Match | null
   roundsPlayed: number
   updatedAt: number
 }
@@ -58,9 +76,9 @@ export class RaceError extends Error {
   }
 }
 
-function randomInteger(below: number): number {
-  return Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * below)
-}
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
+
+const randomInteger = (below: number) => Math.floor(random() * below)
 
 export const randomCode = () => CODE_WORDS[randomInteger(CODE_WORDS.length)]
 
@@ -102,6 +120,7 @@ export function createRoom(code: string, name: string, game: string, level: stri
     maxPlayers,
     players: [host],
     round: null,
+    match: null,
     roundsPlayed: 0,
     updatedAt: now,
   }
@@ -116,6 +135,36 @@ export function playerOf(room: Room, token: string): Player {
 
 function requireHost(room: Room, token: string): void {
   if (playerOf(room, token).id !== room.hostId) throw new RaceError('not-host')
+}
+
+const rulesOf = (match: Match): TableRules => {
+  const rules = tableRules(match.game)
+  if (!rules) throw new RaceError('bad-request')
+  return rules
+}
+
+/** Ends the match if that decided it: by its rules, or because only one is left. */
+function settleMatch(room: Room, match: Match): Room {
+  const left = match.seats.flatMap((seat, i) => (seat.out ? [] : [i]))
+  const winners = left.length <= 1 ? left : rulesOf(match).winners(match.state)
+  // Being level with someone is no win.
+  const winner = winners?.length === 1 ? match.seats[winners[0]].id : null
+  return {
+    ...room,
+    match: { ...match, winners },
+    players: room.players.map((player) => (player.id === winner ? { ...player, wins: player.wins + 1 } : player)),
+  }
+}
+
+function leaveMatch(room: Room, id: string): Room {
+  const { match } = room
+  const seat = match?.seats.findIndex((other) => other.id === id) ?? NOBODY
+  if (!match || match.winners || seat === NOBODY || match.seats[seat].out) return room
+  const seats = match.seats.with(seat, { ...match.seats[seat], out: true })
+  const rules = rulesOf(match)
+  const left = seats.filter((other) => !other.out).length
+  const state = left > 1 && rules.withdraw ? rules.withdraw(match.state, seat) : match.state
+  return settleMatch(room, { ...match, seats, state })
 }
 
 /** Ends the round if that settled it: the first to solve wins, or else the last one still racing. */
@@ -151,7 +200,7 @@ function removePlayer(room: Room, id: string): Room {
   const players = room.players.filter((player) => player.id !== id)
   // The longest-standing player takes over from a host who left.
   const hostId = room.hostId === id ? (players[0]?.id ?? '') : room.hostId
-  return updateRacer({ ...room, players, hostId }, id, dropOut)
+  return leaveMatch(updateRacer({ ...room, players, hostId }, id, dropOut), id)
 }
 
 /** Drops players who have been silent for too long, though not the one who is speaking up now. */
@@ -193,7 +242,9 @@ export function sync(room: Room, token: string, report: RaceReport | undefined, 
   })
 }
 
-const isRunning = (room: Room) => room.round !== null && !isDecided(room.round)
+const isRacing = (room: Room) => room.round !== null && !isDecided(room.round)
+
+const isRunning = (room: Room) => isRacing(room) || (!!room.match && room.match.winners === null)
 
 const withNobodyReady = (players: Player[]) => players.map((player) => ({ ...player, ready: false }))
 
@@ -218,13 +269,43 @@ export function start(room: Room, token: string, now: number): Room {
   if (isRunning(room)) throw new RaceError('round-running')
   if (room.players.length < MIN_RACERS) throw new RaceError('too-few-players')
   // Whoever isn't ready sits this one out, so nobody can hold up the room.
-  const racers = room.players.filter((player) => isReady(room, player))
-  if (racers.length < MIN_RACERS) throw new RaceError('nobody-ready')
+  const ready = room.players.filter((player) => isReady(room, player))
+  if (ready.length < MIN_RACERS) throw new RaceError('nobody-ready')
   const number = room.roundsPlayed + 1
+  const rules = tableRules(room.game)
+  // If more are ready than can play, those who have waited longest go first.
+  const racers = rules
+    ? ready.toSorted((a, b) => (a.playedAt ?? 0) - (b.playedAt ?? 0)).slice(0, rules.players[1])
+    : ready
+  if (rules && racers.length < rules.players[0]) throw new RaceError('nobody-ready')
+  const players = withNobodyReady(room.players).map((player) =>
+    racers.some((racer) => racer.id === player.id) ? { ...player, playedAt: number } : player,
+  )
+  if (rules) {
+    const level = rules.levels.includes(room.level) ? room.level : rules.levels[0]
+    // Another player opens every time.
+    const first = (number - 1) % racers.length
+    const seated = [...racers.slice(first), ...racers.slice(0, first)]
+    return {
+      ...room,
+      players,
+      roundsPlayed: number,
+      round: null,
+      match: {
+        number,
+        game: room.game,
+        level,
+        seats: seated.map(({ id, name }) => ({ id, name, out: false, moves: 0 })),
+        winners: null,
+        state: rules.deal(seated.length, level, random),
+      },
+    }
+  }
   return {
     ...room,
-    players: withNobodyReady(room.players),
+    players,
     roundsPlayed: number,
+    match: null,
     round: {
       number,
       game: room.game,
@@ -237,11 +318,35 @@ export function start(room: Room, token: string, now: number): Room {
   }
 }
 
-/** Takes everyone back to the lobby, to pick another game. */
+/** A move in the match that is on. Returns the same room if that move was made already. */
+export function play(room: Room, token: string, number: number, turn: number, move: TableMove): Room {
+  const { id } = playerOf(room, token)
+  const { match } = room
+  // Too late: the player will see what happened instead.
+  if (!match || match.number !== number || match.winners) return room
+  const seat = match.seats.findIndex((other) => other.id === id)
+  if (seat === NOBODY || match.seats[seat].out) throw new RaceError('bad-move')
+  const { moves } = match.seats[seat]
+  if (moves !== turn) return room
+  const rules = rulesOf(match)
+  const state = rules.turns(match.state).includes(seat) ? rules.play(match.state, seat, move, random) : null
+  if (state === null) throw new RaceError('bad-move')
+  return settleMatch(room, { ...match, state, seats: match.seats.with(seat, { ...match.seats[seat], moves: moves + 1 }) })
+}
+
+export function resign(room: Room, token: string, number: number): Room {
+  const { id } = playerOf(room, token)
+  return room.match?.number === number ? leaveMatch(room, id) : room
+}
+
+/**
+ * Takes everyone back to the lobby, to pick another game. A match can be cut short that way, since
+ * a single player who wandered off would hold it up for good; nobody holds up a race.
+ */
 export function backToLobby(room: Room, token: string): Room {
   requireHost(room, token)
-  if (isRunning(room)) throw new RaceError('round-running')
-  return { ...room, round: null }
+  if (isRacing(room)) throw new RaceError('round-running')
+  return { ...room, round: null, match: null }
 }
 
 export const isExpired = (room: Room, now: number) => now - room.updatedAt > ROOM_EXPIRES_MS
@@ -262,7 +367,24 @@ export function summarize(room: Room, now: number): RoomSummary | null {
   }
 }
 
-/** The room as one player may see it: without anyone's token. */
+function viewMatch(match: Match, playerId: string): MatchView {
+  const { number, game, level, seats, winners, state } = match
+  const rules = rulesOf(match)
+  const you = seats.findIndex((seat) => seat.id === playerId)
+  return {
+    number,
+    game,
+    level,
+    seats: seats.map(({ id, name, out }) => ({ id, name, out })),
+    you,
+    moves: seats[you]?.moves ?? 0,
+    turns: winners ? [] : rules.turns(state),
+    winners,
+    state: rules.view(state, you, winners !== null),
+  }
+}
+
+/** The room as one player may see it: without anyone's token, or what the game keeps from them. */
 export function viewFor(room: Room, player: Pick<Player, 'id'>, now: number): RoomView {
   const { code, hostId, game, level, round } = room
   return {
@@ -280,6 +402,7 @@ export function viewFor(room: Room, player: Pick<Player, 'id'>, now: number): Ro
       away: now - other.seenAt > AWAY_AFTER_MS,
     })),
     round,
+    match: room.match ? viewMatch(room.match, player.id) : null,
     now,
   }
 }

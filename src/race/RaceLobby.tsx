@@ -1,30 +1,35 @@
 import { Check, Copy, Crown, Flag, LogOut, Share2, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GamePicker } from '../components/GamePicker'
-import type { GameInfo } from '../games'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { plural } from '../lib/format'
 import { DUEL_PLAYERS, isDecided, MIN_RACERS, readyPlayers, type RoomView } from './protocol'
+import { isTableGame } from '../table'
 import { inviteLink } from './racePath'
 import { RacerTrack } from './RacerTrack'
 import { RaceRules } from './RaceRules'
 import { roomClient } from './roomClient'
+import { startingLevel, type RoomGame } from './roomGames'
 import { ReadyButton, StartButton } from './StartControls'
 
 interface RaceLobbyProps {
-  games: readonly GameInfo[]
+  games: readonly RoomGame[]
   room: RoomView
   offline: boolean
   error: string | null
   onShowHelp: () => void
+  /** The host picked another game. */
+  onPick: (game: RoomGame) => void
 }
 
 /** Where players gather: the code to share, who is here and ready, the game the host picks and its rules. */
-export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobbyProps) {
+export function RaceLobby({ games, room, offline, error, onShowHelp, onPick }: RaceLobbyProps) {
   const [picking, setPicking] = useState(false)
   const isHost = room.you === room.hostId
   const host = room.players.find((player) => player.id === room.hostId)
   const game = games.find((candidate) => candidate.id === room.game) ?? games[0]
+  const versus = isTableGame(game)
+  const seats = versus ? game.players[1] : Infinity
   const running = room.round !== null && !isDecided(room.round)
   const enough = room.players.length >= MIN_RACERS
   const ready = readyPlayers(room)
@@ -40,7 +45,8 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
         : 'Share the code, and wait for someone to join.'
     }
     if (!isHost) return iAmReady ? `Waiting for ${host?.name ?? 'the host'} to start.` : 'Read the rules, then say you are ready.'
-    if (ready.length === room.players.length) return 'Everyone is ready. Start the race!'
+    if (ready.length > seats) return `Only ${seats} can play this at a time. The others watch, and play the next one.`
+    if (ready.length === room.players.length) return `Everyone is ready. Start the ${versus ? 'game' : 'race'}!`
     if (ready.length < MIN_RACERS) return room.maxPlayers === DUEL_PLAYERS ? 'Waiting for your opponent to be ready.' : 'Waiting for the others to be ready.'
     return 'Some are not ready yet. They sit out if you start now.'
   })()
@@ -92,8 +98,8 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
         )}
       </section>
 
-      <section className="race-panel" aria-label="Next race">
-        <h2>Next race</h2>
+      <section className="race-panel" aria-label="Next game">
+        <h2>Next game</h2>
         <div className="race-game-choice">
           <game.Icon />
           <span className="picker-text">
@@ -127,7 +133,7 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
         )}
       </section>
 
-      <RaceRules game={game} onShowHelp={onShowHelp} />
+      <RaceRules game={game} maxPlayers={room.maxPlayers} onShowHelp={onShowHelp} />
 
       {/* Stays in view on small screens, where the rules push it down. */}
       <div className="race-footer">
@@ -140,7 +146,7 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
             Leave
           </button>
           {isHost ? (
-            <StartButton room={room} disabled={running} icon={<Flag aria-hidden="true" />} label="Start race" />
+            <StartButton room={room} disabled={running} seats={seats} icon={<Flag aria-hidden="true" />} label={versus ? 'Start game' : 'Start race'} />
           ) : (
             <ReadyButton room={room} />
           )}
@@ -149,14 +155,14 @@ export function RaceLobby({ games, room, offline, error, onShowHelp }: RaceLobby
 
       {picking && (
         <GamePicker
-          title="Pick a game to race"
+          title="Pick a game"
           games={games}
           currentId={game.id}
           onSelect={(next) => {
             setPicking(false)
             if (next.id === game.id) return
-            const level = next.raceLevels[Math.min(1, next.raceLevels.length - 1)]
-            void roomClient.setup(next.id, level.id)
+            onPick(next)
+            void roomClient.setup(next.id, startingLevel(next))
           }}
           onClose={() => setPicking(false)}
         />
@@ -183,7 +189,7 @@ function InviteButtons({ code }: { code: string }) {
         type="button"
         className="button"
         // Closing the share sheet without picking anything counts as an error, but isn't one.
-        onClick={() => void navigator.share({ title: 'Race me!', url: link }).catch(() => {})}
+        onClick={() => void navigator.share({ title: 'Play with me!', url: link }).catch(() => {})}
       >
         <Share2 aria-hidden="true" />
         Share invite

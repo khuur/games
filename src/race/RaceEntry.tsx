@@ -1,13 +1,13 @@
 import { DoorOpen, LoaderCircle, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { ChoiceGroup } from '../components/ChoiceGroup'
-import type { GameInfo } from '../games'
 import { useStoredState } from '../hooks/useStoredState'
 import { OpenRooms } from './OpenRooms'
 import { DUEL_PLAYERS, MAX_CODE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_CODE_LENGTH, normalizeCode } from './protocol'
+import type { RoomGame } from './roomGames'
 
 interface RaceEntryProps {
-  games: readonly GameInfo[]
+  games: readonly RoomGame[]
   /** The code from an invitation link, or ''. */
   invite: string
   entering: boolean
@@ -54,7 +54,7 @@ export function RaceEntry({ games, invite, entering, offline, error, onCreate, o
   /** Checks the form in the order it is filled in, and moves to the first thing missing. */
   const missing = (joining: string | null): boolean => {
     const problem = !name.trim()
-      ? { id: nameId, text: 'Enter your name first, so the others know who they are racing.' }
+      ? { id: nameId, text: 'Enter your name first, so the others know who they are playing.' }
       : joining !== null && joining.length < MIN_CODE_LENGTH
         ? { id: codeId, text: `Codes are words of ${MIN_CODE_LENGTH} to ${MAX_CODE_LENGTH} letters.` }
         : null
@@ -81,11 +81,13 @@ export function RaceEntry({ games, invite, entering, offline, error, onCreate, o
         {/* Whoever is invited joins the room as it is. */}
         {!invite && <ChoiceGroup label="Players" options={MODES} value={mode} onChange={setMode} />}
         <header>
-          <h2>{invite ? 'You are invited to a race' : duel ? 'One against one' : 'Race your friends'}</h2>
+          <h2>{invite ? 'You are invited to play' : duel ? 'One against one' : 'Play with friends'}</h2>
           <p>
-            {invite || !duel
-              ? 'Everyone in the room gets the same puzzle at the same moment, and the first to solve it wins. Each plays on their own device.'
-              : 'You and your opponent get the same puzzle at the same moment, and the first to solve it wins. Each plays on their own device.'}
+            {invite
+              ? 'Enter your name and join. Each plays on their own device.'
+              : duel
+                ? 'Play Four in a Row, Reversi, Sea Battle and more, or race to solve the same puzzle. Each on your own device.'
+                : 'Play Liar’s Dice, Pairs or Dots and Boxes, or race to solve the same puzzle. Everyone on their own device.'}
           </p>
         </header>
 

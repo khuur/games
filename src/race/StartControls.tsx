@@ -24,10 +24,12 @@ interface StartButtonProps {
   disabled?: boolean
   icon: ReactNode
   label: string
+  /** The most the game can seat; the rest watch. */
+  seats?: number
 }
 
 /** The host's go-ahead, which starts the race for everyone who is ready. */
-export function StartButton({ room, disabled = false, icon, label }: StartButtonProps) {
+export function StartButton({ room, disabled = false, icon, label, seats = Infinity }: StartButtonProps) {
   const ready = readyPlayers(room).length
   const enough = ready >= MIN_RACERS
   const all = room.players.length
@@ -39,7 +41,7 @@ export function StartButton({ room, disabled = false, icon, label }: StartButton
       onClick={() => void roomClient.start()}
     >
       {icon}
-      {enough && ready < all ? `Start with ${ready} of ${all}` : label}
+      {enough && ready < all && ready < seats ? `Start with ${ready} of ${all}` : label}
     </button>
   )
 }

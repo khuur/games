@@ -144,6 +144,11 @@ describe('codes', () => {
     expect(close).toEqual([])
   })
 
+  it('are still found when most are in use', async () => {
+    const { ask } = newServer()
+    for (let i = 0; i < CODE_WORDS.length * 0.8; i++) await ask({ type: 'create', name: 'X', game: 'sudoku', level: 'easy' })
+  })
+
   it('never put two groups in one room, and come free again', async () => {
     const { ask, clock } = newServer()
     const create = () => ask({ type: 'create', name: 'X', game: 'sudoku', level: 'easy' }).then(({ room }) => room.code)
@@ -278,5 +283,102 @@ describe('races', () => {
     expect(next.round).toMatchObject({ number: 2 })
     expect(next.round!.racers).toHaveLength(3)
     expect(next.round!.seed).not.toBe(first.round!.seed)
+  })
+})
+
+describe('games against each other', () => {
+  /** A room about to play, and a way to move for a player by their place in the room. */
+  async function newMatch(count: number, game: string, level: string) {
+    const room = await newRoom(count)
+    const { ask, code, players } = room
+    await ask({ type: 'setup', code, token: players[0].token, game, level })
+    const { match } = await room.start()
+    const move = (i: number, by: number | number[], turn: number, number = match!.number) =>
+      room.send({ type: 'move', code, token: players[i].token, match: number, turn, move: by })
+    return { ...room, match: match!, move }
+  }
+
+  it('take turns, refuse moves out of turn, and count one sent twice only once', async () => {
+    const { match, move, sync, players } = await newMatch(2, 'four-in-a-row', 'classic')
+    expect(match).toMatchObject({ number: 1, you: 0, turns: [0], winners: null, moves: 0 })
+    expect((await move(1, 3, 0)).body.error).toBe('bad-move')
+    const moved = (await move(0, 3, 0)).body.room.match
+    expect(moved).toMatchObject({ moves: 1, turns: [1] })
+    expect((await move(0, 3, 0)).body.room.match).toEqual(moved)
+    expect((await move(1, 99, 0)).body.error).toBe('bad-move')
+    for (let i = 0; i < 3; i++) {
+      await move(1, 4, i)
+      await move(0, 3, i + 1)
+    }
+    const room = await sync(1)
+    expect(room.match).toMatchObject({ winners: [0], turns: [], you: 1 })
+    expect(room.players.map((player) => player.wins)).toEqual([1, 0])
+    expect(room.match!.seats[0].id).toBe(players[0].id)
+    // Late moves and hearing it again change nothing.
+    expect((await move(1, 0, 3)).body.room.match!.winners).toEqual([0])
+  })
+
+  it('go to whoever stays when the other gives up or leaves', async () => {
+    const resigned = await newMatch(2, 'reversi', '8')
+    const { room } = await resigned.ask({ type: 'resign', code: resigned.code, token: resigned.players[0].token, match: 1 })
+    expect(room.match).toMatchObject({ winners: [1] })
+    expect(room.players.map((player) => player.wins)).toEqual([0, 1])
+    const left = await newMatch(3, 'dots-and-boxes', '4')
+    await left.ask({ type: 'leave', code: left.code, token: left.players[0].token })
+    expect((await left.sync(1)).match).toMatchObject({ winners: null, turns: [1], you: 1 })
+    await left.ask({ type: 'leave', code: left.code, token: left.players[2].token })
+    expect((await left.sync(1)).match).toMatchObject({ winners: [1] })
+  })
+
+  it('go on without someone who went silent', async () => {
+    const { clock, sync } = await newMatch(2, 'reversi', '6')
+    clock.now += DROP_AFTER_MS + 1
+    expect((await sync(1)).match!.winners).toEqual([1])
+  })
+
+  it('let those who watched play next, and another player open', async () => {
+    const { ask, code, players, sync, start, match } = await newMatch(3, 'four-in-a-row', 'classic')
+    const seatsOf = (view: typeof match) => view.seats.map((seat) => players.findIndex(({ id }) => id === seat.id))
+    expect(seatsOf(match)).toEqual([0, 1])
+    expect((await sync(2)).match).toMatchObject({ you: -1 })
+    await ask({ type: 'resign', code, token: players[1].token, match: 1 })
+    const second = (await start()).match!
+    expect(seatsOf(second).toSorted()).toEqual([0, 2])
+    await ask({ type: 'resign', code, token: players[2].token, match: 2 })
+    const third = (await start()).match!
+    expect(seatsOf(third)).toContain(1)
+    const two = await newMatch(2, 'four-in-a-row', 'classic')
+    await two.ask({ type: 'resign', code: two.code, token: two.players[1].token, match: 1 })
+    expect((await two.start()).match!.seats[0].id).toBe(two.players[1].id)
+  })
+
+  it('keep secrets: no request ever shows the ships, cards or dice of others', async () => {
+    const { store, code, sync, move } = await newMatch(2, 'sea-battle', 'classic')
+    const fleet = [0, 40, 80, 120, 160]
+    await Promise.all([move(0, fleet, 0), move(1, fleet, 0)])
+    expect((await store.read(code))!.room.match!.state).toMatchObject({ ships: [{ length: 5 }, { length: 5 }] })
+    const seen = (await sync(0)).match!.state as { seas: { ships: unknown[]; placed: boolean }[] }
+    expect(seen.seas.map((sea) => [sea.placed, sea.ships.length])).toEqual([[true, 5], [true, 0]])
+    const cards = (await (await newMatch(2, 'pairs', '24')).sync(1)).match!.state as { cards: unknown[] }
+    expect(new Set(cards.cards)).toEqual(new Set([null]))
+    const dice = (await (await newMatch(2, 'liars-dice', '5')).sync(1)).match!.state
+    expect(dice).not.toHaveProperty('dice')
+  })
+
+  it('can be cut short by the host, and take turns with races', async () => {
+    const { ask, send, code, players, start } = await newMatch(2, 'pairs', '24')
+    const [host, guest] = players.map(({ token }) => token)
+    expect((await send({ type: 'start', code, token: host })).body.error).toBe('round-running')
+    expect((await send({ type: 'lobby', code, token: guest })).body.error).toBe('not-host')
+    expect((await ask({ type: 'lobby', code, token: host })).room).toMatchObject({ match: null, round: null })
+    await ask({ type: 'setup', code, token: host, game: 'sudoku', level: 'easy' })
+    expect(await start()).toMatchObject({ match: null, round: { number: 2, game: 'sudoku' } })
+  })
+
+  it('refuse nonsense', async () => {
+    const { move } = await newMatch(2, 'pairs', '24')
+    for (const by of ['1', -1, null, { a: 1 }, Array(11).fill(1), [[1]]]) {
+      expect((await move(0, by as number, 0)).body.error).toBe('bad-request')
+    }
   })
 })

@@ -1,0 +1,665 @@
+/* Games against each other: a colour for every seat, and the boards. */
+
+.race {
+  --seat-0: #e5484d;
+  --seat-1: #f4bf3a;
+  --seat-2: #3b82f6;
+  --seat-3: #2fa866;
+  --seat-4: #a35cf0;
+  --seat-5: #ee6bb0;
+  --seat-6: #17a8a8;
+  --seat-7: #9a7350;
+}
+
+.race [data-game='reversi'],
+.race:has([data-game='reversi']) .race-standings,
+.race .table-stage[data-game='reversi'] {
+  --seat-0: #20253c;
+  --seat-1: #f7f8fc;
+}
+
+.race [data-seat='0'] { --seat: var(--seat-0); }
+.race [data-seat='1'] { --seat: var(--seat-1); }
+.race [data-seat='2'] { --seat: var(--seat-2); }
+.race [data-seat='3'] { --seat: var(--seat-3); }
+.race [data-seat='4'] { --seat: var(--seat-4); }
+.race [data-seat='5'] { --seat: var(--seat-5); }
+.race [data-seat='6'] { --seat: var(--seat-6); }
+.race [data-seat='7'] { --seat: var(--seat-7); }
+
+.table-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-seats li {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+}
+
+.table-seats .is-turn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.table-seats .is-out {
+  opacity: 0.55;
+}
+
+.table-colour {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--seat);
+}
+
+.table-won {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--gold-text);
+}
+
+.table-score {
+  margin-left: auto;
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-stage {
+  /* As big as fits below the header and the players without scrolling, on most screens. */
+  --room: max(280px, calc(100dvh - 330px));
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-stage button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Four in a Row */
+
+.four-board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  width: min(100%, 620px, calc(var(--room) * var(--columns) / var(--rows)));
+  padding: 1.4%;
+  border-radius: 20px;
+  background: #4a63d8;
+  box-shadow: var(--shadow-card);
+}
+
+.four-column {
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.four-column:disabled {
+  cursor: default;
+}
+
+.four-hole {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  margin: 7%;
+  /* The board is in front of the falling discs, so each hole cuts its disc off. */
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 88%, #20306e);
+  box-shadow: inset 0 3px 5px rgb(10 16 50 / 0.35);
+}
+
+.four-disc,
+.four-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--seat);
+}
+
+.four-disc {
+  box-shadow:
+    inset 0 0 0 0.35em rgb(255 255 255 / 0.22),
+    inset 0 -4px 6px rgb(0 0 0 / 0.18);
+}
+
+.four-disc.is-last {
+  animation: four-drop calc(110ms + 45ms * var(--drop)) cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+
+.four-disc.is-last::after {
+  content: '';
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.85);
+}
+
+.four-disc.is-winning {
+  box-shadow: inset 0 0 0 0.4em #fff;
+}
+
+.four-ghost {
+  opacity: 0;
+}
+
+.four-column:hover .four-ghost,
+.four-column:focus-visible .four-ghost {
+  opacity: 0.4;
+}
+
+@keyframes four-drop {
+  from {
+    transform: translateY(-110%);
+  }
+}
+
+/* Reversi */
+
+.reversi-board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 2px;
+  width: min(100%, 600px, var(--room));
+  padding: 6px;
+  border-radius: 16px;
+  background: #1f6b45;
+  box-shadow: var(--shadow-card);
+}
+
+.reversi-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #2f8f5f;
+}
+
+.reversi-cell.is-open {
+  cursor: pointer;
+}
+
+.reversi-cell.is-open::before {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.reversi-cell.is-open:hover {
+  background: #39a56f;
+}
+
+.reversi-disc {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: var(--seat);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.35);
+  transition: background-color 350ms ease;
+}
+
+.reversi-cell.is-last .reversi-disc::after {
+  content: '';
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: var(--seat-0);
+  outline: 2px solid var(--seat-1);
+}
+
+/* Sea Battle */
+
+.sea-boards {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.sea-boards figure {
+  flex: 0 1 min(480px, var(--room));
+  min-width: 0;
+  margin: 0;
+}
+
+.sea-boards.is-playing .is-own {
+  flex-basis: 300px;
+}
+
+.sea-boards figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 800;
+}
+
+.sea-left {
+  color: var(--text-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sea-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 1px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #2c6fa8;
+  border-radius: 12px;
+  background: #2c6fa8;
+}
+
+.sea-cell {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: rgb(150 205 245 / 0.35);
+}
+
+.sea-cell:enabled {
+  cursor: pointer;
+}
+
+.sea-cell:enabled:hover {
+  background: rgb(255 255 255 / 0.45);
+}
+
+.sea-cell:focus-visible {
+  outline-offset: -3px;
+}
+
+.sea-cell.is-hit::before,
+.sea-cell.is-miss::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.sea-cell.is-miss::before {
+  inset: 36%;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: none;
+}
+
+.sea-cell.is-last {
+  box-shadow: inset 0 0 0 3px #ffd84d;
+}
+
+.sea-ship {
+  border-radius: 999px;
+  background: #eef1f8;
+  box-shadow: inset 0 -3px 6px rgb(30 40 80 / 0.3);
+}
+
+.sea-ship.is-sunk {
+  background: #59617c;
+}
+
+.sea-ship.is-selected {
+  outline: 3px solid #ffd84d;
+}
+
+.sea-harbour {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 460px, max(280px, calc(var(--room) - 60px)));
+}
+
+.sea-harbour p {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Dots and Boxes */
+
+.dots-board {
+  --thin: 14px;
+  display: grid;
+  grid-template-columns: repeat(var(--boxes), var(--thin) minmax(0, 1fr)) var(--thin);
+  grid-template-rows: repeat(var(--boxes), var(--thin) minmax(0, 1fr)) var(--thin);
+  width: min(100%, 560px, var(--room));
+  aspect-ratio: 1;
+  padding: 14px;
+  border: 1px solid var(--board-border);
+  border-radius: 24px;
+  background: var(--board-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.dots-dot {
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--text);
+  pointer-events: none;
+}
+
+.dots-box {
+  display: grid;
+  place-items: center;
+  margin: -4px;
+  background: color-mix(in srgb, var(--seat, transparent) 42%, transparent);
+  font-size: clamp(16px, 5vmin, 28px);
+  font-weight: 900;
+}
+
+.dots-line {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.dots-line:enabled {
+  cursor: pointer;
+}
+
+/* Easier to hit than the line is wide. */
+.dots-line:enabled::before {
+  content: '';
+  position: absolute;
+  inset: -11px 2px;
+}
+
+.dots-line.is-down:enabled::before {
+  inset: 2px -11px;
+}
+
+.dots-line::after {
+  content: '';
+  position: absolute;
+  inset: 4px -6px;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+.dots-line.is-down::after {
+  inset: -6px 4px;
+}
+
+.dots-line:enabled:hover::after,
+.dots-line:enabled:focus-visible::after {
+  background: var(--accent);
+}
+
+.dots-line.is-drawn::after {
+  background: var(--seat);
+}
+
+.dots-line.is-last::after {
+  outline: 2px solid var(--text);
+}
+
+/* Pairs */
+
+.pairs-board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: clamp(5px, 1.4vmin, 10px);
+  width: min(100%, 640px, calc(var(--room) * var(--columns) / var(--rows)));
+}
+
+.pairs-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 18%;
+  background: linear-gradient(145deg, #8d7bf5, #5b55e0);
+  box-shadow: var(--shadow-tab);
+}
+
+.pairs-card:enabled {
+  cursor: pointer;
+}
+
+.pairs-card:enabled:hover {
+  filter: brightness(1.1);
+}
+
+.pairs-card.is-up {
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 2px var(--border-strong);
+  animation: pairs-turn 220ms ease-out;
+}
+
+.pairs-card.is-missed {
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.pairs-card.is-found {
+  box-shadow: inset 0 0 0 4px var(--seat);
+}
+
+.pairs-card.is-found .pairs-picture {
+  opacity: 0.55;
+}
+
+.pairs-picture {
+  width: 58%;
+  height: 58%;
+  stroke-width: 2.25;
+}
+
+@keyframes pairs-turn {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+
+/* Liar's Dice */
+
+.dice-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(100%, 520px);
+}
+
+.dice-board section,
+.dice-showdown {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--board-border);
+  border-radius: 20px;
+  background: var(--board-bg);
+}
+
+.dice-board p,
+.dice-board h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.dice-board .dice-total {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.die {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  vertical-align: middle;
+}
+
+.die rect {
+  fill: #fff;
+  stroke: #b2b8cf;
+  stroke-width: 1.5;
+}
+
+.die circle {
+  fill: #1b2036;
+}
+
+.die.is-lit rect {
+  fill: #ffe59a;
+  stroke: #d49b34;
+}
+
+.dice-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dice-board .dice-figure {
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.dice-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.dice-count output {
+  min-width: 2.6em;
+  text-align: center;
+}
+
+.dice-faces {
+  display: flex;
+  gap: clamp(0px, 1.2vw, 6px);
+  width: min(100%, 336px);
+}
+
+.dice-faces button {
+  flex: 1;
+  min-width: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dice-faces .die {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dice-faces button[aria-pressed='true'] {
+  background: var(--accent);
+}
+
+.dice-faces button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dice-showdown {
+  display: block;
+  font-weight: 700;
+}
+
+.dice-showdown summary {
+  cursor: pointer;
+}
+
+.dice-showdown .die {
+  width: 24px;
+  height: 24px;
+}
+
+.dice-showdown ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dice-showdown li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dice-showdown .dice-row {
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .sea-boards {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sea-boards figure {
+    flex: none;
+    width: min(100%, 420px);
+  }
+
+  .sea-boards.is-playing .is-own {
+    width: min(62%, 260px);
+  }
+
+  .dots-board {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .four-disc.is-last,
+  .pairs-card.is-up {
+    animation: none;
+  }
+}

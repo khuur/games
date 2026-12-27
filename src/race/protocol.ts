@@ -35,6 +35,10 @@ export type RaceRequest =
   | { type: 'sync'; code: string; token: string; report?: RaceReport }
   /** A guest says they are ready for the next race, or takes it back. */
   | { type: 'ready'; code: string; token: string; ready: boolean }
+  /** A move in a match. `turn` is how many the player made before, so a move sent twice counts once. */
+  | { type: 'move'; code: string; token: string; match: number; turn: number; move: number | number[] }
+  /** Gives up a match without leaving the room. */
+  | { type: 'resign'; code: string; token: string; match: number }
   /** The rest is for the host only, except leaving. */
   | { type: 'setup'; code: string; token: string; game: string; level: string }
   | { type: 'start'; code: string; token: string }
@@ -59,6 +63,7 @@ export type RaceErrorCode =
   | 'too-few-players'
   | 'nobody-ready'
   | 'round-running'
+  | 'bad-move'
   | 'busy'
 
 export interface PlayerView {
@@ -93,6 +98,33 @@ export interface RoundView {
   winnerId: string | null
 }
 
+export interface SeatView {
+  id: string
+  name: string
+  /** Gave up or left. */
+  out: boolean
+}
+
+/** A game played against each other, as one player may see it. */
+export interface MatchView {
+  /** Counts on from the races held in the room, and they from it. */
+  number: number
+  game: string
+  level: string
+  /** The players in the order of play. */
+  seats: SeatView[]
+  /** The player's own seat, or -1 if they only watch. */
+  you: number
+  /** How many moves the player has made. */
+  moves: number
+  /** The seats that may move now. */
+  turns: number[]
+  /** The winning seats (several if they are level), or null while the game goes on. */
+  winners: number[] | null
+  /** The game's own view; see src/table/rules. */
+  state: unknown
+}
+
 export interface RoomView {
   code: string
   you: string
@@ -101,7 +133,9 @@ export interface RoomView {
   level: string
   maxPlayers: number
   players: PlayerView[]
+  /** The race that is on or was the last thing played. There is never both a round and a match. */
   round: RoundView | null
+  match: MatchView | null
   /** The server's clock when it answered. */
   now: number
 }
@@ -123,6 +157,18 @@ export const readyPlayers = (room: Pick<RoomView, 'players'>) => room.players.fi
 /** Someone has won, or nobody is left racing, so the next round can start. */
 export const isDecided = (round: Pick<RoundView, 'winnerId' | 'racers'>) =>
   round.winnerId !== null || round.racers.every((racer) => racer.out || racer.finishedMs !== null)
+
+/** Something is being played that hasn't been decided yet. */
+export const isPlaying = (room: Pick<RoomView, 'round' | 'match'>) =>
+  (room.round !== null && !isDecided(room.round)) || (room.match !== null && room.match.winners === null)
+
+/** What is being played or was last, by its number, and whether this player is part of it. */
+export function currentGame(room: Pick<RoomView, 'round' | 'match' | 'you'>) {
+  const { round, match, you } = room
+  if (match) return { number: match.number, game: match.game, playing: match.you >= 0 }
+  if (round) return { number: round.number, game: round.game, playing: round.racers.some((racer) => racer.id === you) }
+  return null
+}
 
 const rank = (racer: RacerView) => (racer.finishedMs !== null ? 0 : racer.out ? 2 : 1)
 

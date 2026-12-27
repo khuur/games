@@ -1,6 +1,6 @@
 import { readTabStored, removeTabStored, writeTabStored } from '../lib/storage'
 import {
-  isDecided,
+  isPlaying,
   RACE_ENDPOINT,
   type RaceErrorCode,
   type RaceReport,
@@ -11,7 +11,7 @@ import {
 
 const SESSION_KEY = 'race:session'
 
-/** How often to ask for news: quickly in a race, less so while nothing has happened for a while. */
+/** How often to ask for news: quickly while playing, less so while nothing has happened for a while. */
 const RACING_SYNC_MS = 1500
 const LOBBY_SYNC_MS = 2000
 const QUIET_SYNC_MS = 4000
@@ -31,6 +31,7 @@ const ERROR_TEXT: Record<RaceErrorCode, string> = {
   'too-few-players': 'You need someone to race against first.',
   'nobody-ready': 'Nobody else is ready yet.',
   'round-running': 'This race is still running.',
+  'bad-move': "That move isn't possible.",
   busy: 'The race server is busy. Try again.',
 }
 
@@ -116,6 +117,13 @@ export class RoomClient {
 
   setup = (game: string, level: string) => this.#act((session) => ({ type: 'setup', ...session, game, level }))
   setReady = (ready: boolean) => this.#act((session) => ({ type: 'ready', ...session, ready }))
+  move = (move: number | number[]) => {
+    const match = this.#snapshot.room?.match
+    return match
+      ? this.#act((session) => ({ type: 'move', ...session, match: match.number, turn: match.moves, move }))
+      : Promise.resolve()
+  }
+  resign = (match: number) => this.#act((session) => ({ type: 'resign', ...session, match }))
   start = () => this.#act((session) => ({ type: 'start', ...session }))
   backToLobby = () => this.#act((session) => ({ type: 'lobby', ...session }))
 
@@ -217,8 +225,8 @@ export class RoomClient {
 
   #receive(room: RoomView): void {
     const { room: before } = this.#snapshot
-    const news = JSON.stringify([room.players, room.round, room.game, room.level])
-    if (!before || news !== JSON.stringify([before.players, before.round, before.game, before.level])) {
+    const news = JSON.stringify([room.players, room.round, room.match, room.game, room.level])
+    if (!before || news !== JSON.stringify([before.players, before.round, before.match, before.game, before.level])) {
       this.#lastNews = Date.now()
     }
     this.#failures = 0
@@ -229,10 +237,10 @@ export class RoomClient {
   #schedule(): void {
     clearTimeout(this.#timer)
     if (!this.#session || !this.#listeners.size) return
-    const round = this.#snapshot.room?.round
-    const racing = round && !isDecided(round)
+    const { room } = this.#snapshot
+    const playing = room !== null && isPlaying(room)
     const quiet = Date.now() - this.#lastNews > QUIET_AFTER_MS
-    const delay = quiet ? QUIET_SYNC_MS : racing ? RACING_SYNC_MS : LOBBY_SYNC_MS
+    const delay = quiet ? QUIET_SYNC_MS : playing ? RACING_SYNC_MS : LOBBY_SYNC_MS
     this.#timer = setTimeout(() => this.#syncNow(), delay)
   }
 

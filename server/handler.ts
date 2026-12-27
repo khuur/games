@@ -16,9 +16,11 @@ import {
   isExpired,
   join,
   leave,
+  play,
   playerOf,
   RaceError,
   randomCode,
+  resign,
   setReady,
   setup,
   start,
@@ -31,6 +33,8 @@ import type { RoomStore } from './store.ts'
 
 const MAX_BODY_LENGTH = 2000
 const WRITE_ATTEMPTS = 10
+/** Many more words to try, since on a busy day most of them may be in use. */
+const CODE_ATTEMPTS = 60
 
 const STATUS: Record<RaceErrorCode, number> = {
   'bad-request': 400,
@@ -41,12 +45,18 @@ const STATUS: Record<RaceErrorCode, number> = {
   'too-few-players': 409,
   'nobody-ready': 409,
   'round-running': 409,
+  'bad-move': 409,
   busy: 503,
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= 100
-/** Games and levels are only names to the server; the browsers know what they mean. */
+/** Puzzles and their levels are only names to the server; the browsers know what they mean. */
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9-]{1,32}$/.test(value)
+
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+/** Whether it is a legal one is up to the rules of the game. */
+const isMove = (value: unknown): value is number | number[] =>
+  isCount(value) || (Array.isArray(value) && value.length <= 10 && value.every(isCount))
 
 const isRoomSize = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= MIN_RACERS && (value as number) <= MAX_PLAYERS
@@ -66,7 +76,8 @@ function parseRequest(text: string): RaceRequest | null {
     return null
   }
   if (typeof body !== 'object' || body === null) return null
-  const { type, name, code: typedCode, token, game, level, report, ready, maxPlayers = MAX_PLAYERS } = body as Record<string, unknown>
+  const { type, name, code: typedCode, token, game, level, report, ready, maxPlayers = MAX_PLAYERS, match, turn, move } =
+    body as Record<string, unknown>
 
   if (type === 'create') {
     return isText(name) && isId(game) && isId(level) && isRoomSize(maxPlayers)
@@ -81,6 +92,10 @@ function parseRequest(text: string): RaceRequest | null {
   if (type === 'sync') return { type, code, token, report: parseReport(report) }
   if (type === 'ready') return typeof ready === 'boolean' ? { type, code, token, ready } : null
   if (type === 'setup') return isId(game) && isId(level) ? { type, code, token, game, level } : null
+  if (type === 'move') {
+    return isCount(match) && isCount(turn) && isMove(move) ? { type, code, token, match, turn, move } : null
+  }
+  if (type === 'resign') return isCount(match) ? { type, code, token, match } : null
   if (type === 'start' || type === 'lobby' || type === 'leave') return { type, code, token }
   return null
 }
@@ -100,6 +115,10 @@ function apply(room: Room, request: Exclude<RaceRequest, { type: 'create' | 'roo
       return { next: setReady(room, request.token, request.ready), token: request.token }
     case 'setup':
       return { next: setup(room, request.token, request.game, request.level), token: request.token }
+    case 'move':
+      return { next: play(room, request.token, request.match, request.turn, request.move), token: request.token }
+    case 'resign':
+      return { next: resign(room, request.token, request.match), token: request.token }
     case 'start':
       return { next: start(room, request.token, now), token: request.token }
     case 'lobby':
@@ -120,7 +139,7 @@ async function answer(request: RaceRequest, store: RoomStore, clock: () => numbe
   }
 
   if (request.type === 'create') {
-    for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       const now = clock()
       const { name, game, level, maxPlayers = MAX_PLAYERS } = request
       const { room, player } = createRoom(randomCode(), name, game, level, maxPlayers, now)

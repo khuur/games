@@ -11,6 +11,16 @@
     max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
+/* Small and close to the edge, so the boards keep their room. */
+.site-version {
+  margin: -6px 0 -8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
 /* Header: brand and site actions, with the game tabs on a row of their own. */
 
 .app-header {

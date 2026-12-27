@@ -5,16 +5,19 @@ import { GameTabs } from './components/GameTabs'
 import { HelpDialog } from './components/HelpDialog'
 import { LoadError } from './components/LoadError'
 import { SiteLogo } from './components/SiteLogo'
+import { SiteVersion } from './components/SiteVersion'
 import { GAMES } from './games'
 import { navigate, usePathname } from './hooks/usePathname'
 import { useStoredState } from './hooks/useStoredState'
 import { useTheme } from './hooks/useTheme'
 import { sound } from './lib/sound'
 import { isBoolean, readStored, writeStored } from './lib/storage'
-import { isDecided } from './race/protocol'
+import { currentGame, isPlaying } from './race/protocol'
 import { RacePage } from './race/RacePage'
 import { isRacePath, RACE_PATH } from './race/racePath'
+import type { RoomGame } from './race/roomGames'
 import { useRoom } from './race/useRoom'
+import { TABLE_GAMES } from './table'
 import './App.css'
 
 const SITE_NAME = 'Puzzle Games'
@@ -23,6 +26,8 @@ const SHORT_SITE_NAME = 'Puzzles'
 const LAST_GAME_KEY = 'last-game'
 
 const isGameId = (value: unknown): value is string => GAMES.some((game) => game.id === value)
+
+const ROOM_GAMES: readonly RoomGame[] = [...TABLE_GAMES, ...GAMES]
 
 /** The site around the games: header, tabs, sound and theme, and the help dialog. */
 export default function App() {
@@ -34,10 +39,11 @@ export default function App() {
   const onRacePage = isRacePath(pathname)
   const roomSnapshot = useRoom()
   const { room } = roomSnapshot
-  const raceGame = onRacePage && room ? GAMES.find(({ id }) => id === (room.round?.game ?? room.game)) : undefined
+  const current = room && currentGame(room)
+  const raceGame = onRacePage && room ? ROOM_GAMES.find(({ id }) => id === (current?.game ?? room.game)) : undefined
   /** The game on screen; on the race page, the one the room is about. */
-  const game = raceGame ?? lastGame
-  const racing = onRacePage && room?.round?.racers.some((racer) => racer.id === room.you)
+  const game: RoomGame = raceGame ?? lastGame
+  const racing = onRacePage && current?.playing
   const { theme, toggleTheme } = useTheme()
   const [soundOn, setSoundOn] = useStoredState('sound', true, isBoolean)
   // Help belongs to one game, so switching games closes it.
@@ -54,18 +60,19 @@ export default function App() {
     writeStored(LAST_GAME_KEY, lastGame.id)
   }, [lastGame])
 
-  const pageTitle = onRacePage ? 'Race' : game.title
+  const pageTitle = onRacePage ? 'Play together' : game.title
   useEffect(() => {
     document.title = `${pageTitle} · ${SITE_NAME}`
   }, [pageTitle])
 
-  // Waiting in a room, players can pass the time with another game; a race calls them back.
+  // Waiting in a room, players can pass the time with another game; the next start calls them back.
   const roomSeen = useRef(room)
   useEffect(() => {
     const before = roomSeen.current
     roomSeen.current = room
-    if (!room?.round || !before || before.code !== room.code || before.round?.number === room.round.number) return
-    if (!isDecided(room.round) && room.round.racers.some((racer) => racer.id === room.you)) navigate(RACE_PATH)
+    const now = room && currentGame(room)
+    if (!now || !before || before.code !== room.code || currentGame(before)?.number === now.number) return
+    if (now.playing && isPlaying(room)) navigate(RACE_PATH)
   }, [room])
 
   useEffect(() => {
@@ -75,7 +82,7 @@ export default function App() {
   // Each game's code arrives when it is first opened. Once the page has settled, fetch the rest
   // too, so switching games never has to wait.
   useEffect(() => {
-    const preloadAll = () => GAMES.forEach((game) => void game.preload().catch(() => {}))
+    const preloadAll = () => ROOM_GAMES.forEach((game) => void game.preload().catch(() => {}))
     if ('requestIdleCallback' in window) {
       const idle = window.requestIdleCallback(preloadAll, { timeout: 4000 })
       return () => window.cancelIdleCallback(idle)
@@ -144,8 +151,8 @@ export default function App() {
             className={`icon-button race-button${room ? ' is-in-room' : ''}`}
             onClick={() => navigate(RACE_PATH)}
             aria-current={onRacePage ? 'page' : undefined}
-            aria-label={room ? 'Back to your race room' : 'Race friends'}
-            title={room ? 'Back to your race room' : 'Race friends'}
+            aria-label={room ? 'Back to your room' : 'Play with friends'}
+            title={room ? 'Back to your room' : 'Play with friends'}
           >
             <Users aria-hidden="true" />
           </button>
@@ -191,10 +198,9 @@ export default function App() {
       </header>
 
       {onRacePage ? (
-        <main className="game race" aria-label="Race">
+        <main className="game race" aria-label="Play together">
           <RacePage
             games={GAMES}
-            suggested={lastGame}
             snapshot={roomSnapshot}
             pathname={pathname}
             paused={helpOpen}
@@ -210,6 +216,8 @@ export default function App() {
           </LoadError>
         </main>
       )}
+
+      <SiteVersion />
 
       {pickerOpen && (
         <GamePicker

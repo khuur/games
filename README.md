@@ -29,7 +29,11 @@ button, or <kbd>G</kbd>):
 - **Slitherlink:** draw one loop along the dots so that each number counts the loop's sides around
   it.
 
-Every game can also be raced: 2 to 8 players, each on their own device, on the same puzzle.
+Every puzzle can also be raced: 2 to 8 players, each on their own device, on the same puzzle. And
+six games are played against each other:
+
+- **Four in a Row**, **Reversi** and **Sea Battle** for 2 players
+- **Dots and Boxes** for 2 to 4, **Pairs** and **Liar's Dice** for 2 to 8
 
 Built with React 19, TypeScript and Vite, ready for Netlify. Playing alone needs no backend; races
 use one small Netlify Function.
@@ -67,26 +71,30 @@ Every game has:
 | Star Battle | Easy 9×9, Medium 10×10, Hard 10×10, graded by technique | The next step and its reason, with the rows, columns or regions it is about marked; the score is mistakes |
 | Slitherlink | Easy 5×5, Medium 7×7, Hard 8×8, graded by technique | The next edges you can be sure of and why; the score is moves that break a rule |
 
-## Races
+## Playing with others
 
-The button with the two people in the header opens the race page. One player creates a room, either
+The button with the two people in the header opens the page for playing together. One player creates a room, either
 for **2 players** or for **up to 8**, and shares its code, a plain word such as TIGER (or the invite
 link, `/race/tiger`); the others join
-with it, or pick the room from the list of all open rooms on the race page. The host picks the game
+with it, or pick the room from the list of all open rooms on that page. The host picks the game
 and level, the lobby explains the rules, and the guests press **I'm ready**. When the host starts
-the race, everyone who is ready gets the same puzzle after a countdown, and the first to solve it
-wins. The room keeps count of wins from race to race.
+a race, everyone who is ready gets the same puzzle after a countdown, and the first to solve it
+wins. A game against each other starts right away, on one board. The room keeps count of wins.
 
 - Guests who aren't ready sit the race out, so nobody can hold up the room. Picking another game or
   level asks everyone again.
-- Everyone's progress shows above the board. If all others give up or leave, the last one wins.
-- No hints and no auto-solver. In games that show right away whether a move was right (Minesweeper,
+- Everyone's progress in a race shows above the board. If all others give up or leave, the last one wins.
+- No hints and no auto-solver in races. In games that show right away whether a move was right (Minesweeper,
   Sudoku, Nonogram, Queens, Star Battle, Skyscrapers and Calcudoku) a mistake freezes the board for
   five seconds, so trying everything doesn't pay.
 - In Code Breaker, running out of guesses puts you out of the race.
 - A reload keeps your seat and your progress. After two minutes without a sign of life a player is
   dropped, and if that was the host, the next player takes over.
-- While waiting in a room you can play something else; the race calls you back when it starts.
+- While waiting in a room you can play something else; the next game calls you back when it starts.
+- Against each other, somebody else opens every time. If more are ready than can play, those who have
+  waited longest go first and the others watch. The host can end a game that got stuck.
+- The server deals, checks every move and only sends players what they may see, so other people's
+  ships, cards and dice can't be looked up in the browser.
 
 Keyboard everywhere: <kbd>Z</kbd> undo, <kbd>Y</kbd> redo, <kbd>H</kbd> hint, <kbd>M</kbd> sound,
 <kbd>?</kbd> help, <kbd>G</kbd> all games. Each game's help explains its own keys (number keys
@@ -133,6 +141,9 @@ directly), so there is nothing to configure in the Netlify UI. Pick one of these
    [app.netlify.com/drop](https://app.netlify.com/drop). This leaves out the function, so races
    won't work.
 
+The bottom of every page shows the version: the commit it was built from and when. If that is the
+latest commit on `main`, the site is up to date.
+
 Races need no setting up: rooms live in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/),
 which every site has. Each player in a room sends a request every two seconds or so for as long as
 the page is open, which counts towards the site's function usage.
@@ -151,6 +162,8 @@ src/
     latin/       what Skyscrapers and Calcudoku share: the grid, keypad, notes, state and screen
   components/    shared UI: controls, dialogs, stats, status line, stepper, confetti…
   race/          races: the page, the room client, and what every game shares when raced
+  table/         games against each other: the screen, the boards, and in rules/ the rules,
+                 which the server runs too
   hooks/         shared behaviour: game session (state, clock, saving), auto-solver, routing…
   lib/           sound effects, storage, scoring, records and formatting
 server/          race rooms: the rules, the request handler and where rooms are stored

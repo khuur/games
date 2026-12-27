@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
-import type { GameInfo } from '../games'
 import type { RoomSummary } from './protocol'
 import { post } from './roomClient'
+import type { RoomGame } from './roomGames'
 
 const REFRESH_MS = 4000
 
@@ -34,7 +34,7 @@ function useOpenRooms() {
 }
 
 interface OpenRoomsProps {
-  games: readonly GameInfo[]
+  games: readonly RoomGame[]
   onJoin: (code: string) => void
 }
 
@@ -68,7 +68,7 @@ export function OpenRooms({ games, onJoin }: OpenRoomsProps) {
                   <span className="picker-blurb">
                     {[game?.title ?? room.game, level].filter(Boolean).join(' · ')}
                     <br />
-                    {`${room.host} · ${room.players} of ${room.maxPlayers} players${room.racing ? ' · racing now' : ''}`}
+                    {`${room.host} · ${room.players} of ${room.maxPlayers} players${room.racing ? ' · playing now' : ''}`}
                   </span>
                 </span>
                 <button
