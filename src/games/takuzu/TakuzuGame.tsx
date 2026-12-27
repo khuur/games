@@ -13,6 +13,7 @@ import { useCelebration } from '../../hooks/useCelebration'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { cycled, sizeOf, type TakuzuAction } from './gameState'
 import { TakuzuBoard } from './TakuzuBoard'
@@ -61,6 +62,7 @@ function describeHint(hint: Hint, size: number): string {
 }
 
 export function TakuzuGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame, restart } = useTakuzuGame({
@@ -155,7 +157,7 @@ export function TakuzuGame({ paused }: GameProps) {
   })
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     const next = findHint(size, cells, signs, solution)
     if (!next) return
     play({ type: 'hint', hint: next })

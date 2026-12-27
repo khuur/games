@@ -5,6 +5,7 @@ import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { waterSortReducer, type WaterSortAction, type WaterSortState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredColors } from './persistence'
+import { waterSortRace } from './race'
 import { clampColors, generatePuzzle } from './waterSort'
 
 /** Water Sort state plus everything around it: the clock, saved progress and best records. */
@@ -13,6 +14,7 @@ export function useWaterSortGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: waterSortReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: waterSortRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

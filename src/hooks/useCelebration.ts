@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { sound } from '../lib/sound'
+import { useRace } from '../race/raceContext'
 import { useMediaQuery } from './useMediaQuery'
 
 /**
  * Gives a win a moment on the board before the results appear: a fanfare and confetti right
  * after the winning move, then `onShowResults`. Returns the value to pass to <Confetti burst>.
+ * In a race the race shows its own results.
  */
 export function useCelebration(won: boolean, onShowResults: () => void): number {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -14,7 +16,10 @@ export function useCelebration(won: boolean, onShowResults: () => void): number 
     sound.win()
     if (!reducedMotion) setConfettiBurst((burst) => burst + 1)
   })
-  const showResults = useEffectEvent(onShowResults)
+  const racing = useRace() !== null
+  const showResults = useEffectEvent(() => {
+    if (!racing) onShowResults()
+  })
 
   useEffect(() => {
     if (!won) return

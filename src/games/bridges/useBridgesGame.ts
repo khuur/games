@@ -6,6 +6,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { generatePuzzle, LEVELS, type LevelId } from './bridges'
 import { bridgesReducer, type BridgesAction, type BridgesState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { bridgesRace } from './race'
 
 /** Bridges state plus everything around it: the clock, saved progress and best records. */
 export function useBridgesGame({ timerPaused }: { timerPaused: boolean }) {
@@ -13,6 +14,7 @@ export function useBridgesGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: bridgesReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: bridgesRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

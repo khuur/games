@@ -1,5 +1,5 @@
-import { CircleHelp, LayoutGrid, Moon, Sun, Volume2, VolumeX } from 'lucide-react'
-import { Suspense, useEffect, useEffectEvent, useState } from 'react'
+import { CircleHelp, LayoutGrid, Moon, Sun, Users, Volume2, VolumeX } from 'lucide-react'
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { GamePicker } from './components/GamePicker'
 import { GameTabs } from './components/GameTabs'
 import { HelpDialog } from './components/HelpDialog'
@@ -11,6 +11,10 @@ import { useStoredState } from './hooks/useStoredState'
 import { useTheme } from './hooks/useTheme'
 import { sound } from './lib/sound'
 import { isBoolean, readStored, writeStored } from './lib/storage'
+import { isDecided } from './race/protocol'
+import { RacePage } from './race/RacePage'
+import { isRacePath, RACE_PATH } from './race/racePath'
+import { useRoom } from './race/useRoom'
 import './App.css'
 
 const SITE_NAME = 'Puzzle Games'
@@ -23,9 +27,17 @@ const isGameId = (value: unknown): value is string => GAMES.some((game) => game.
 /** The site around the games: header, tabs, sound and theme, and the help dialog. */
 export default function App() {
   const pathname = usePathname()
-  const [lastGameId] = useState(() => readStored(LAST_GAME_KEY, GAMES[0].id, isGameId))
+  const [lastGameId, setLastGameId] = useState(() => readStored(LAST_GAME_KEY, GAMES[0].id, isGameId))
   const routed = GAMES.find((game) => game.path === pathname)
-  const game = routed ?? GAMES.find((candidate) => candidate.id === lastGameId) ?? GAMES[0]
+  if (routed && routed.id !== lastGameId) setLastGameId(routed.id)
+  const lastGame = routed ?? GAMES.find((candidate) => candidate.id === lastGameId) ?? GAMES[0]
+  const onRacePage = isRacePath(pathname)
+  const roomSnapshot = useRoom()
+  const { room } = roomSnapshot
+  const raceGame = onRacePage && room ? GAMES.find(({ id }) => id === (room.round?.game ?? room.game)) : undefined
+  /** The game on screen; on the race page, the one the room is about. */
+  const game = raceGame ?? lastGame
+  const racing = onRacePage && room?.round?.racers.some((racer) => racer.id === room.you)
   const { theme, toggleTheme } = useTheme()
   const [soundOn, setSoundOn] = useStoredState('sound', true, isBoolean)
   // Help belongs to one game, so switching games closes it.
@@ -33,15 +45,28 @@ export default function App() {
   const helpOpen = helpFor === game.id
   const [pickerOpen, setPickerOpen] = useState(false)
 
-  // Every address names a game: "/" and unknown paths become the last game played.
+  // Every address names a game (or the race page): "/" and unknown paths become the last game played.
   useEffect(() => {
-    if (!routed) navigate(game.path, { replace: true })
-  }, [routed, game.path])
+    if (!routed && !onRacePage) navigate(lastGame.path, { replace: true })
+  }, [routed, onRacePage, lastGame.path])
 
   useEffect(() => {
-    writeStored(LAST_GAME_KEY, game.id)
-    document.title = `${game.title} · ${SITE_NAME}`
-  }, [game])
+    writeStored(LAST_GAME_KEY, lastGame.id)
+  }, [lastGame])
+
+  const pageTitle = onRacePage ? 'Race' : game.title
+  useEffect(() => {
+    document.title = `${pageTitle} · ${SITE_NAME}`
+  }, [pageTitle])
+
+  // Waiting in a room, players can pass the time with another game; a race calls them back.
+  const roomSeen = useRef(room)
+  useEffect(() => {
+    const before = roomSeen.current
+    roomSeen.current = room
+    if (!room?.round || !before || before.code !== room.code || before.round?.number === room.round.number) return
+    if (!isDecided(room.round) && room.round.racers.some((racer) => racer.id === room.you)) navigate(RACE_PATH)
+  }, [room])
 
   useEffect(() => {
     sound.enabled = soundOn
@@ -96,7 +121,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const { Game, Help } = game
+  const { Help } = game
+  const { Game } = lastGame
 
   return (
     <div className="app">
@@ -108,8 +134,21 @@ export default function App() {
             {SHORT_SITE_NAME}
           </span>
         </h1>
-        <GameTabs games={GAMES} currentId={game.id} onSelect={(next) => navigate(next.path)} />
+        {/* A race needs the room more than it needs a way out; "All games" still is one. */}
+        {!racing && (
+          <GameTabs games={GAMES} currentId={onRacePage ? null : game.id} onSelect={(next) => navigate(next.path)} />
+        )}
         <div className="header-actions">
+          <button
+            type="button"
+            className={`icon-button race-button${room ? ' is-in-room' : ''}`}
+            onClick={() => navigate(RACE_PATH)}
+            aria-current={onRacePage ? 'page' : undefined}
+            aria-label={room ? 'Back to your race room' : 'Race friends'}
+            title={room ? 'Back to your race room' : 'Race friends'}
+          >
+            <Users aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="icon-button"
@@ -151,18 +190,24 @@ export default function App() {
         </div>
       </header>
 
-      <main className="game" aria-label={game.title}>
-        <LoadError key={game.id}>
-          <Suspense fallback={<div className="game-loading" aria-busy="true" />}>
-            <Game paused={helpOpen} />
-          </Suspense>
-        </LoadError>
-      </main>
+      {onRacePage ? (
+        <main className="game race" aria-label="Race">
+          <RacePage games={GAMES} suggested={lastGame} snapshot={roomSnapshot} pathname={pathname} paused={helpOpen} />
+        </main>
+      ) : (
+        <main className="game" aria-label={game.title}>
+          <LoadError key={game.id}>
+            <Suspense fallback={<div className="game-loading" aria-busy="true" />}>
+              <Game paused={helpOpen} />
+            </Suspense>
+          </LoadError>
+        </main>
+      )}
 
       {pickerOpen && (
         <GamePicker
           games={GAMES}
-          currentId={game.id}
+          currentId={onRacePage ? null : game.id}
           onSelect={(next) => {
             setPickerOpen(false)
             navigate(next.path)

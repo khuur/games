@@ -3,6 +3,7 @@ import type { ClueRing } from '../latin/LatinBoard'
 import { createLatinGame } from '../latin/LatinGame'
 import { skyscrapersReducer, type SkyscrapersState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { skyscrapersRace } from './race'
 import {
   clueIndex,
   findHint,
@@ -103,6 +104,7 @@ export const SkyscrapersGame = createLatinGame<Hint, SkyscrapersState, LevelId, 
     reducer: skyscrapersReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: skyscrapersRace,
     recordsKey: RECORDS_KEY,
     newGameAction: (levelId) => ({ type: 'new-game', levelId, puzzle: generatePuzzle(LEVELS[levelId]) }),
     restartAction: { type: 'restart' },

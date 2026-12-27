@@ -3,6 +3,7 @@ import { useGameSession } from '../../hooks/useGameSession'
 import { useStoredState } from '../../hooks/useStoredState'
 import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
+import type { RaceRules } from '../../race/rules'
 import type { LatinState } from './latin'
 
 /** Three stars for no mistakes at all, two for a couple. */
@@ -12,6 +13,7 @@ export interface LatinSessionConfig<S, A, L extends string> {
   reducer: (state: S, action: A) => S
   load: () => { state: S; elapsedMs: number }
   save: (state: S, elapsedMs: number) => void
+  raceRules: RaceRules<S>
   recordsKey: string
   /** A fresh puzzle's action for a level. */
   newGameAction: (levelId: L) => A
@@ -27,8 +29,8 @@ export function useLatinSession<H, S extends LatinState<H> & { levelId: L }, A, 
   config: LatinSessionConfig<S, A, L>,
   timerPaused: boolean,
 ) {
-  const { reducer, load, save, recordsKey, newGameAction, restartAction, savePreferredLevel, levelName, target } = config
-  const { state, dispatch, stopwatch } = useGameSession({ reducer, load, save, timerPaused })
+  const { reducer, load, save, raceRules, recordsKey, newGameAction, restartAction, savePreferredLevel, levelName, target } = config
+  const { state, dispatch, stopwatch } = useGameSession({ reducer, load, save, raceRules, timerPaused })
   const [records, setRecords] = useStoredState<SolveRecords>(recordsKey, {}, isSolveRecords)
 
   const { reset } = stopwatch

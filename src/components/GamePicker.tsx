@@ -3,8 +3,9 @@ import type { GameInfo } from '../games'
 import { Dialog, DialogCloseButton } from './Dialog'
 
 interface GamePickerProps {
+  title?: string
   games: readonly GameInfo[]
-  currentId: string
+  currentId: string | null
   onSelect: (game: GameInfo) => void
   onClose: () => void
 }
@@ -15,7 +16,7 @@ const GROUPS: { id: GameInfo['group']; title: string }[] = [
 ]
 
 /** Every game at a glance, grouped, with a line about each. */
-export function GamePicker({ games, currentId, onSelect, onClose }: GamePickerProps) {
+export function GamePicker({ title = 'All games', games, currentId, onSelect, onClose }: GamePickerProps) {
   const titleId = useId()
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>, game: GameInfo) => {
@@ -28,7 +29,7 @@ export function GamePicker({ games, currentId, onSelect, onClose }: GamePickerPr
   return (
     <Dialog labelledBy={titleId} onClose={onClose} className="picker-dialog">
       <DialogCloseButton onClick={onClose} />
-      <h2 id={titleId}>All games</h2>
+      <h2 id={titleId}>{title}</h2>
       {GROUPS.map((group) => (
         <section key={group.id} aria-label={group.title}>
           <h3>{group.title}</h3>

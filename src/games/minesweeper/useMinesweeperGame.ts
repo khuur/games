@@ -7,6 +7,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { minesReducer, type MinesAction, type MinesState } from './gameState'
 import { LEVELS, type LevelId } from './minesweeper'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { minesweeperRace } from './race'
 
 /** Minesweeper state plus everything around it: the clock, saved progress and best records. */
 export function useMinesweeperGame({ timerPaused }: { timerPaused: boolean }) {
@@ -14,6 +15,7 @@ export function useMinesweeperGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: minesReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: minesweeperRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

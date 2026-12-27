@@ -14,6 +14,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import type { PegAction } from './gameState'
 import { PegBoard } from './PegBoard'
@@ -45,6 +46,7 @@ interface Notice {
 }
 
 export function PegSolitaireGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame } = usePegGame({
@@ -199,7 +201,7 @@ export function PegSolitaireGame({ paused }: GameProps) {
   }
 
   const showHint = async () => {
-    if (locked || isThinking) return
+    if (racing || locked || isThinking) return
     const result = await think('hint')
     if (result === 'cancelled' || !result?.jump) return
     act({ type: 'hint', jump: result.jump })

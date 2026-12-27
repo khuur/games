@@ -15,6 +15,7 @@ import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
 import { isBoolean } from '../../lib/storage'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { chordCells, countFlags, type MinesAction } from './gameState'
 import { MineBoard } from './MineBoard'
@@ -58,6 +59,7 @@ function describeHint(hint: Hint, counts: readonly number[]): string {
 }
 
 export function MinesweeperGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame, restart } = useMinesweeperGame({
@@ -191,7 +193,7 @@ export function MinesweeperGame({ paused }: GameProps) {
   })
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     if (!started || !counts) {
       setNotice({ tone: 'hint', text: 'Tap any cell to begin. The first one is always safe and opens up an area.' })
       return

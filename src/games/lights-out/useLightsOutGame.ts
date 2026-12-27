@@ -6,6 +6,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { lightsOutReducer, type LightsOutAction, type LightsOutState } from './gameState'
 import { clampSize, generatePuzzle } from './lightsOut'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredSize } from './persistence'
+import { lightsOutRace } from './race'
 
 /** Lights Out state plus everything around it: the clock, saved progress and best records. */
 export function useLightsOutGame({ timerPaused }: { timerPaused: boolean }) {
@@ -13,6 +14,7 @@ export function useLightsOutGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: lightsOutReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: lightsOutRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

@@ -3,7 +3,8 @@ import type { GameInfo } from '../games'
 
 interface GameTabsProps {
   games: readonly GameInfo[]
-  currentId: string
+  /** Null when no game is open, as on the race page. */
+  currentId: string | null
   onSelect: (game: GameInfo) => void
 }
 
@@ -82,7 +83,7 @@ export function GameTabs({ games, currentId, onSelect }: GameTabsProps) {
       onScroll={measure}
     >
       <div className="game-tabs-track" style={{ '--tab-count': games.length, '--active-tab': activeIndex } as CSSProperties}>
-        <span className="game-tabs-indicator" aria-hidden="true" />
+        {activeIndex >= 0 && <span className="game-tabs-indicator" aria-hidden="true" />}
         {games.map((game) => (
           <a
             key={game.id}

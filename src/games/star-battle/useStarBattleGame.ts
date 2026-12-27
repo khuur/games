@@ -5,6 +5,7 @@ import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { starBattleReducer, type StarBattleAction, type StarBattleState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { starBattleRace } from './race'
 import { generatePuzzle, LEVELS, type LevelId } from './starBattle'
 
 /** Three stars for no mistakes at all, two for a couple. */
@@ -16,6 +17,7 @@ export function useStarBattleGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: starBattleReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: starBattleRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

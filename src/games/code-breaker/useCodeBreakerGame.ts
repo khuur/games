@@ -6,6 +6,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { LEVELS, randomCode, type LevelId } from './codeBreaker'
 import { codeBreakerReducer, type CodeBreakerAction, type CodeBreakerState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { codeBreakerRace } from './race'
 
 /** How sure the par is: proven on the smaller levels, measured on Hard. */
 export const parPromise = (levelId: LevelId) => (levelId === 'hard' ? 'rarely needs' : 'never needs')
@@ -16,6 +17,7 @@ export function useCodeBreakerGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: codeBreakerReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: codeBreakerRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

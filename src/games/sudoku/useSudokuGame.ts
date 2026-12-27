@@ -5,6 +5,7 @@ import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { sudokuReducer, type SudokuAction, type SudokuState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { sudokuRace } from './race'
 import { generatePuzzle, LEVELS, type LevelId } from './sudoku'
 
 /** Three stars for no mistakes at all, two for a couple. */
@@ -16,6 +17,7 @@ export function useSudokuGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: sudokuReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: sudokuRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

@@ -201,7 +201,7 @@
   display: none;
 }
 
-@media (max-width: 379px) {
+@media (max-width: 440px) {
   .brand .brand-full {
     position: absolute;
     width: 1px;

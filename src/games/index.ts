@@ -22,6 +22,11 @@ export interface GameProps {
   paused: boolean
 }
 
+export interface RaceLevel {
+  id: string
+  name: string
+}
+
 export interface GameInfo {
   id: string
   /** The game's address on the site. */
@@ -34,6 +39,8 @@ export interface GameInfo {
   /** Puzzles of moves (reach a goal) or of pure logic (deduce the one answer). */
   group: 'moves' | 'logic'
   Icon: ComponentType
+  /** The levels a race can be held on, easiest first. Each game's race.ts deals them. */
+  raceLevels: readonly RaceLevel[]
   /** The game itself. Its code loads the first time it is needed. */
   Game: ComponentType<GameProps>
   /** Contents of the "How to play" dialog, loaded the same way. */
@@ -61,6 +68,18 @@ function lazyGame<G extends string, H extends string>(
   }
 }
 
+const GRADES: readonly RaceLevel[] = [
+  { id: 'easy', name: 'Easy' },
+  { id: 'medium', name: 'Medium' },
+  { id: 'hard', name: 'Hard' },
+]
+
+/** Levels that are numbers: a size, a count of disks or colours. */
+const numbered = (from: number, to: number, name: (n: number) => string): readonly RaceLevel[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({ id: String(from + i), name: name(from + i) }))
+
+const squares = (from: number, to: number) => numbered(from, to, (n) => `${n}×${n}`)
+
 /** Every game on the site, in tab order. Adding a game means adding it here. */
 export const GAMES: readonly GameInfo[] = [
   {
@@ -71,6 +90,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Move the tower, one disk at a time',
     group: 'moves',
     Icon: HanoiIcon,
+    raceLevels: numbered(3, 7, (n) => `${n} disks`),
     ...lazyGame(() => import('./hanoi/HanoiGame'), 'HanoiGame', () => import('./hanoi/HanoiHelp'), 'HanoiHelp'),
   },
   {
@@ -81,6 +101,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Switch every light off',
     group: 'moves',
     Icon: LightsOutIcon,
+    raceLevels: squares(3, 7),
     ...lazyGame(() => import('./lights-out/LightsOutGame'), 'LightsOutGame', () => import('./lights-out/LightsOutHelp'), 'LightsOutHelp'),
   },
   {
@@ -91,6 +112,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Slide the tiles back into order',
     group: 'moves',
     Icon: FifteenIcon,
+    raceLevels: squares(3, 5),
     ...lazyGame(() => import('./fifteen/FifteenGame'), 'FifteenGame', () => import('./fifteen/FifteenHelp'), 'FifteenHelp'),
   },
   {
@@ -101,6 +123,10 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Jump pegs until only one is left',
     group: 'moves',
     Icon: PegIcon,
+    raceLevels: [
+      { id: 'triangle', name: 'Triangle' },
+      { id: 'english', name: 'English' },
+    ],
     ...lazyGame(() => import('./peg-solitaire/PegSolitaireGame'), 'PegSolitaireGame', () => import('./peg-solitaire/PegHelp'), 'PegHelp'),
   },
   {
@@ -111,6 +137,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Pour until each tube holds one colour',
     group: 'moves',
     Icon: WaterSortIcon,
+    raceLevels: numbered(3, 9, (n) => `${n} colours`),
     ...lazyGame(() => import('./water-sort/WaterSortGame'), 'WaterSortGame', () => import('./water-sort/WaterSortHelp'), 'WaterSortHelp'),
   },
   {
@@ -121,6 +148,11 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Crack the hidden colour code',
     group: 'moves',
     Icon: CodeBreakerIcon,
+    raceLevels: [
+      { id: 'easy', name: 'Easy' },
+      { id: 'classic', name: 'Classic' },
+      { id: 'hard', name: 'Hard' },
+    ],
     ...lazyGame(() => import('./code-breaker/CodeBreakerGame'), 'CodeBreakerGame', () => import('./code-breaker/CodeBreakerHelp'), 'CodeBreakerHelp'),
   },
   {
@@ -131,6 +163,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Clear the field without a single guess',
     group: 'logic',
     Icon: MinesweeperIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./minesweeper/MinesweeperGame'), 'MinesweeperGame', () => import('./minesweeper/MinesweeperHelp'), 'MinesweeperHelp'),
   },
   {
@@ -141,6 +174,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Every row, column and box, 1 to 9',
     group: 'logic',
     Icon: SudokuIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./sudoku/SudokuGame'), 'SudokuGame', () => import('./sudoku/SudokuHelp'), 'SudokuHelp'),
   },
   {
@@ -151,6 +185,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Reveal the picture from the numbers',
     group: 'logic',
     Icon: NonogramIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./nonogram/NonogramGame'), 'NonogramGame', () => import('./nonogram/NonogramHelp'), 'NonogramHelp'),
   },
   {
@@ -161,6 +196,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'One queen per row, column and region',
     group: 'logic',
     Icon: QueensIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./queens/QueensGame'), 'QueensGame', () => import('./queens/QueensHelp'), 'QueensHelp'),
   },
   {
@@ -171,6 +207,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Join every island with bridges',
     group: 'logic',
     Icon: BridgesIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./bridges/BridgesGame'), 'BridgesGame', () => import('./bridges/BridgesHelp'), 'BridgesHelp'),
   },
   {
@@ -181,6 +218,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Suns and moons, perfectly balanced',
     group: 'logic',
     Icon: TakuzuIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./takuzu/TakuzuGame'), 'TakuzuGame', () => import('./takuzu/TakuzuHelp'), 'TakuzuHelp'),
   },
   {
@@ -191,6 +229,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Place towers by what can be seen',
     group: 'logic',
     Icon: SkyscrapersIcon,
+    raceLevels: GRADES,
     ...lazyGame(
       () => import('./skyscrapers/SkyscrapersGame'),
       'SkyscrapersGame',
@@ -206,6 +245,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Sums and products in every cage',
     group: 'logic',
     Icon: CalcudokuIcon,
+    raceLevels: GRADES,
     ...lazyGame(() => import('./calcudoku/CalcudokuGame'), 'CalcudokuGame', () => import('./calcudoku/CalcudokuHelp'), 'CalcudokuHelp'),
   },
   {
@@ -216,6 +256,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Two stars in every row, column and region',
     group: 'logic',
     Icon: StarBattleIcon,
+    raceLevels: GRADES,
     ...lazyGame(
       () => import('./star-battle/StarBattleGame'),
       'StarBattleGame',
@@ -231,6 +272,7 @@ export const GAMES: readonly GameInfo[] = [
     blurb: 'Draw one loop around the numbers',
     group: 'logic',
     Icon: SlitherlinkIcon,
+    raceLevels: GRADES,
     ...lazyGame(
       () => import('./slitherlink/SlitherlinkGame'),
       'SlitherlinkGame',

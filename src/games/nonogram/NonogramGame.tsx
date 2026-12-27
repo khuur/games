@@ -15,6 +15,7 @@ import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
 import { isBoolean } from '../../lib/storage'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import type { NonogramAction } from './gameState'
 import { NonogramBoard } from './NonogramBoard'
@@ -53,6 +54,7 @@ function describeHint(hint: Hint): string {
 }
 
 export function NonogramGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame, restart } = useNonogramGame({
@@ -154,7 +156,7 @@ export function NonogramGame({ paused }: GameProps) {
   })
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     const next = findHint(level, clues, solution, cells)
     if (!next) return
     play({ type: 'hint', hint: next })

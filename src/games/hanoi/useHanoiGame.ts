@@ -5,6 +5,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { gameReducer, type GameAction, type GameState } from './gameState'
 import { clampDiskCount, minimumMoves } from './hanoi'
 import { isRecords, loadInitialGame, RECORDS_KEY, saveGame, savePreferredDiskCount, type Records } from './persistence'
+import { hanoiRace } from './race'
 
 /** Tower of Hanoi state plus everything around it: the clock, saved progress and best records. */
 export function useHanoiGame({ timerPaused }: { timerPaused: boolean }) {
@@ -12,6 +13,7 @@ export function useHanoiGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: gameReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: hanoiRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<Records>(RECORDS_KEY, {}, isRecords)

@@ -1,0 +1,558 @@
+/* Entry and lobby: panels in the site's card style. */
+
+.race-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--board-border);
+  border-radius: 24px;
+  background: var(--board-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.race-panel h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.race-panel p {
+  margin: 0;
+}
+
+.race-entry,
+.race-entering {
+  width: min(460px, 100%);
+  margin: auto;
+  padding: 26px;
+}
+
+.race-entry h2 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.race-entry header p {
+  color: var(--text-muted);
+}
+
+.race-entering {
+  align-items: center;
+  font-weight: 700;
+}
+
+.race-spinner {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+  animation: race-spin 1s linear infinite;
+}
+
+.race-field {
+  display: grid;
+  gap: 6px;
+}
+
+.race-field label {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.race-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  /* Below 16px, phones zoom into the field. */
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.race-join {
+  display: flex;
+  gap: 8px;
+}
+
+.race-join .button {
+  min-height: 48px;
+}
+
+.race-code-input {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+}
+
+.race-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.race-error:empty {
+  display: none;
+}
+
+.race-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.race-or::before,
+.race-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Lobby */
+
+.race-lobby {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(760px, 100%);
+  margin: auto;
+}
+
+.race-invite {
+  align-items: center;
+  justify-content: center;
+  grid-row: span 2;
+  text-align: center;
+}
+
+.race-panel .race-code {
+  /* The spacing after the last letter would push the code off centre. */
+  margin-right: -0.16em;
+  font-size: clamp(42px, 11vw, 60px);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+  user-select: all;
+}
+
+.race-count {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.race-players,
+.race-standings,
+.race-tracks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.race-players {
+  display: grid;
+  gap: 4px;
+}
+
+.race-players li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.race-players .is-away .race-player-name {
+  opacity: 0.55;
+}
+
+.race-player-name {
+  overflow: hidden;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.race-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.race-tag svg,
+.race-wins svg {
+  width: 13px;
+  height: 13px;
+}
+
+.race-wins {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--gold-text);
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-game-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.race-game-choice .game-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.race-game-choice .button {
+  margin-left: auto;
+}
+
+.race-levels {
+  flex-wrap: wrap;
+}
+
+.race-levels .choice {
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+
+.race-panel .race-status,
+.race-status {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+.race-status.is-error {
+  color: var(--danger);
+}
+
+.race-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* The race: everyone's progress on top, the game below. */
+
+.race-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.race-tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 44%), 1fr));
+  gap: 6px 18px;
+}
+
+.race-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  align-items: baseline;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.race-track-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.race-track-status {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-track-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.race-track-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text-muted);
+  transform: translateX(calc((var(--progress) - 1) * 100%));
+  transition: transform 600ms ease;
+}
+
+.race-track.is-you .race-track-bar::before {
+  background: var(--accent);
+}
+
+.race-track.is-finished .race-track-bar::before {
+  background: var(--success);
+}
+
+.race-track.is-finished .race-track-status {
+  color: var(--success);
+}
+
+.race-track.is-out {
+  opacity: 0.55;
+}
+
+.race-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.race-news p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.race-news .is-error {
+  color: var(--danger);
+}
+
+.race-news .is-success {
+  color: var(--success);
+}
+
+.race-news .button {
+  min-height: 38px;
+  padding: 0 13px;
+}
+
+.race-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.race-game {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+}
+
+.race-stage,
+.race-game {
+  gap: 12px;
+}
+
+.race-game.is-hidden {
+  visibility: hidden;
+}
+
+.race-game.is-frozen {
+  filter: saturate(0.4) blur(1.5px);
+}
+
+/* It lists the hint key, which races don't have; the help dialog covers the rest. */
+.race-game .keyboard-hint {
+  display: none;
+}
+
+.race-countdown,
+.race-freeze {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.race-countdown {
+  border: 1px solid var(--board-border);
+  border-radius: 28px;
+  background: var(--board-bg);
+  font-size: 18px;
+}
+
+.race-countdown p,
+.race-freeze p {
+  margin: 0;
+}
+
+.race-countdown-number {
+  color: var(--accent);
+  font-size: clamp(90px, 26vmin, 170px);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: race-beat 400ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.race-freeze p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-pop);
+  font-weight: 800;
+}
+
+.race-freeze svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+/* Results */
+
+.win-emblem.is-plain {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-text);
+}
+
+.race-standings {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.race-standings li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.race-standings .is-you {
+  background: var(--accent-soft);
+}
+
+.race-place {
+  flex: none;
+  width: 1.2em;
+  color: var(--text-muted);
+  font-weight: 900;
+}
+
+.race-standings .race-wins {
+  margin-left: 0;
+}
+
+.race-result {
+  margin-left: auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The header button, with a dot while in a room */
+
+.race-button {
+  position: relative;
+}
+
+.race-button[aria-current='page'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.race-button.is-in-room::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--success);
+  box-sizing: content-box;
+}
+
+@keyframes race-beat {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes race-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 640px) {
+  .race-lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .race-stage,
+  .race-game {
+    gap: 10px;
+  }
+
+  .race-bar {
+    padding: 8px 12px;
+  }
+
+  .race-panel {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .race-entry {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-countdown-number,
+  .race-spinner {
+    animation: none;
+  }
+}

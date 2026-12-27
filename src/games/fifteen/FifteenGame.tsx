@@ -13,6 +13,7 @@ import { useCelebration } from '../../hooks/useCelebration'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { FifteenBoard } from './FifteenBoard'
 import {
@@ -43,6 +44,7 @@ type OpenDialog = { kind: 'win'; result: WinResult } | { kind: 'confirm'; next: 
 const ARROWS: Record<string, Direction> = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' }
 
 export function FifteenGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newPuzzle, restart } = useFifteenGame({
@@ -130,7 +132,7 @@ export function FifteenGame({ paused }: GameProps) {
   }
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     const tile = solve(tiles, size)[0]
     if (tile === undefined) return
     act({ type: 'hint', tile })

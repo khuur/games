@@ -1,5 +1,6 @@
 import { Lightbulb, Play, Redo2, RotateCcw, Shuffle, Square, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useRace } from '../race/raceContext'
 
 interface GameControlsProps {
   /** Picks the level: a stepper or a choice group. */
@@ -25,7 +26,10 @@ interface GameControlsProps {
   onToggleSolver: () => void
 }
 
-/** The buttons under every board: level, new puzzle, undo/redo/restart, hint and auto-solve. */
+/**
+ * The buttons under every board: level, new puzzle, undo/redo/restart, hint and auto-solve. In a
+ * race only the middle ones: everyone plays the same puzzle, without help.
+ */
 export function GameControls({
   level,
   extra,
@@ -45,17 +49,20 @@ export function GameControls({
   onHint,
   onToggleSolver,
 }: GameControlsProps) {
+  const racing = useRace() !== null
   return (
     <section className="controls" aria-label="Game controls">
-      <div className="control-group">
-        {level}
-        {onNew && (
-          <button type="button" className="button" onClick={onNew} aria-label="New puzzle" title="New puzzle">
-            <Shuffle aria-hidden="true" />
-            <span className="button-label">New</span>
-          </button>
-        )}
-      </div>
+      {!racing && (
+        <div className="control-group">
+          {level}
+          {onNew && (
+            <button type="button" className="button" onClick={onNew} aria-label="New puzzle" title="New puzzle">
+              <Shuffle aria-hidden="true" />
+              <span className="button-label">New</span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="control-group">
         {extra}
@@ -84,22 +91,24 @@ export function GameControls({
         </button>
       </div>
 
-      <div className="control-group">
-        <button type="button" className="button" onClick={onHint} disabled={!canHint} title={`${hintTitle} (H)`}>
-          <Lightbulb aria-hidden="true" />
-          <span className="button-label">Hint</span>
-        </button>
-        <button
-          type="button"
-          className={`button${solverActive ? ' is-active' : ''}`}
-          onClick={onToggleSolver}
-          disabled={!canSolve}
-          title={solverActive ? 'Stop the auto-solver' : 'Let the computer finish the puzzle'}
-        >
-          {solverActive ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
-          <span className="button-label">{solverActive ? 'Stop' : 'Solve'}</span>
-        </button>
-      </div>
+      {!racing && (
+        <div className="control-group">
+          <button type="button" className="button" onClick={onHint} disabled={!canHint} title={`${hintTitle} (H)`}>
+            <Lightbulb aria-hidden="true" />
+            <span className="button-label">Hint</span>
+          </button>
+          <button
+            type="button"
+            className={`button${solverActive ? ' is-active' : ''}`}
+            onClick={onToggleSolver}
+            disabled={!canSolve}
+            title={solverActive ? 'Stop the auto-solver' : 'Let the computer finish the puzzle'}
+          >
+            {solverActive ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
+            <span className="button-label">{solverActive ? 'Stop' : 'Solve'}</span>
+          </button>
+        </div>
+      )}
     </section>
   )
 }

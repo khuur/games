@@ -3,6 +3,7 @@ import { createLatinGame } from '../latin/LatinGame'
 import { cageIndex, cageLabel, findHint, generatePuzzle, LEVEL_IDS, LEVELS, type Hint, type LevelId, type Puzzle } from './calcudoku'
 import { calcudokuReducer, type CalcudokuState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { calcudokuRace } from './race'
 
 const lineName = (size: number, line: number) => (line < size ? `row ${line + 1}` : `column ${line - size + 1}`)
 
@@ -62,6 +63,7 @@ export const CalcudokuGame = createLatinGame<Hint, CalcudokuState, LevelId, Puzz
     reducer: calcudokuReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: calcudokuRace,
     recordsKey: RECORDS_KEY,
     newGameAction: (levelId) => ({ type: 'new-game', levelId, puzzle: generatePuzzle(LEVELS[levelId]) }),
     restartAction: { type: 'restart' },

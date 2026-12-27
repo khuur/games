@@ -14,6 +14,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { Board, type RejectedMove } from './Board'
 import type { GameAction } from './gameState'
@@ -40,6 +41,7 @@ interface Notice {
 }
 
 export function HanoiGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame } = useHanoiGame({
@@ -154,7 +156,7 @@ export function HanoiGame({ paused }: GameProps) {
   }
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     const move = nextOptimalMove(towers)
     if (!move) return
     act({ type: 'hint' })

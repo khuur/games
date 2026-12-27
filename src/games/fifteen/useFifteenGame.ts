@@ -6,6 +6,7 @@ import { assistance, starRating, type WinResult } from '../../lib/scoring'
 import { fifteenReducer, type FifteenAction, type FifteenState } from './gameState'
 import { clampSize, generatePuzzle, puzzleTarget } from './fifteen'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredSize } from './persistence'
+import { fifteenRace } from './race'
 
 /** 15 Puzzle state plus everything around it: the clock, saved progress and best records. */
 export function useFifteenGame({ timerPaused }: { timerPaused: boolean }) {
@@ -13,6 +14,7 @@ export function useFifteenGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: fifteenReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: fifteenRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

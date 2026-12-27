@@ -6,6 +6,7 @@ import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { queensReducer, type QueensAction, type QueensState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
 import { generatePuzzle, LEVELS, type LevelId } from './queens'
+import { queensRace } from './race'
 
 /** Three stars for no mistakes at all, two for a couple. */
 const starsFor = (mistakes: number): StarRating => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1)
@@ -16,6 +17,7 @@ export function useQueensGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: queensReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: queensRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

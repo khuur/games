@@ -13,6 +13,7 @@ import { useCelebration } from '../../hooks/useCelebration'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { isEditable, type LatinAction, type LatinState } from './latin'
 import { LatinBoard, type ClueRing } from './LatinBoard'
@@ -47,6 +48,7 @@ export function createLatinGame<H, S extends LatinState<H> & { levelId: L }, L e
   config: LatinGameConfig<H, S, L, P>,
 ) {
   return function LatinGame({ paused }: GameProps) {
+    const racing = useRace() !== null
     const [dialog, setDialog] = useState<{ kind: 'win'; result: WinResult } | { kind: 'confirm'; next: 'restart' | L } | null>(null)
     const [solverMode, setSolverMode] = useState<SolverMode>('off')
     const { state, act, elapsedMs, records, newGame, restart } = useLatinSession<H, S, LatinGameAction<H, L, P>, L>(
@@ -180,7 +182,7 @@ export function createLatinGame<H, S extends LatinState<H> & { levelId: L }, L e
     })
 
     const showHint = () => {
-      if (locked) return
+      if (racing || locked) return
       const next = config.findHint(state)
       if (!next) return
       play({ type: 'hint', hint: next })

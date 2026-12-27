@@ -5,6 +5,7 @@ import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { takuzuReducer, type TakuzuAction, type TakuzuState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { takuzuRace } from './race'
 import { generatePuzzle, LEVELS, type LevelId } from './takuzu'
 
 /** Three stars for no mistakes at all, two for a couple. */
@@ -16,6 +17,7 @@ export function useTakuzuGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: takuzuReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: takuzuRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

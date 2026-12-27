@@ -13,6 +13,7 @@ import { useCelebration } from '../../hooks/useCelebration'
 import { plural } from '../../lib/format'
 import type { WinResult } from '../../lib/scoring'
 import { sound } from '../../lib/sound'
+import { useRace } from '../../race/raceContext'
 import type { GameProps } from '..'
 import { CodeBoard } from './CodeBoard'
 import { bestGuess, LEVEL_IDS, LEVELS, possibleCodes, worstCase, type LevelId } from './codeBreaker'
@@ -40,6 +41,7 @@ const guessCount = (count: number) => plural(count, 'guess', 'guesses')
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function CodeBreakerGame({ paused }: GameProps) {
+  const racing = useRace() !== null
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [solverMode, setSolverMode] = useState<SolverMode>('off')
   const { state, act, elapsedMs, records, newGame } = useCodeBreakerGame({
@@ -155,7 +157,7 @@ export function CodeBreakerGame({ paused }: GameProps) {
   })
 
   const showHint = () => {
-    if (locked) return
+    if (racing || locked) return
     const code = bestGuess(level, guesses)
     play({ type: 'hint', code })
     sound.lift()
@@ -324,7 +326,8 @@ export function CodeBreakerGame({ paused }: GameProps) {
               onSpeedChange={solver.setSpeedIndex}
             />
           ) : (
-            status === 'lost' && (
+            status === 'lost' &&
+            !racing && (
               <button type="button" className="button button-primary" onClick={() => begin(levelId)}>
                 <Shuffle aria-hidden="true" />
                 New code

@@ -29,7 +29,10 @@ button, or <kbd>G</kbd>):
 - **Slitherlink:** draw one loop along the dots so that each number counts the loop's sides around
   it.
 
-Built with React 19, TypeScript and Vite. No backend: it is a static site, ready for Netlify.
+Every game can also be raced: 2 to 8 players, each on their own device, on the same puzzle.
+
+Built with React 19, TypeScript and Vite, ready for Netlify. Playing alone needs no backend; races
+use one small Netlify Function.
 
 ## Features
 
@@ -63,6 +66,22 @@ Every game has:
 | Calcudoku | Easy 4×4 (+ −), Medium 5×5 (adds ×), Hard 6×6 (adds ÷) | The next digit and the cage, row or column that settles it; the score is mistakes |
 | Star Battle | Easy 9×9, Medium 10×10, Hard 10×10, graded by technique | The next step and its reason, with the rows, columns or regions it is about marked; the score is mistakes |
 | Slitherlink | Easy 5×5, Medium 7×7, Hard 8×8, graded by technique | The next edges you can be sure of and why; the score is moves that break a rule |
+
+## Races
+
+The button with the two people in the header opens the race page. One player creates a room and
+shares its five-letter code (or the invite link, `/race/CODE`); the others join with it. The host
+picks the game and level and starts the race, everyone gets the same puzzle after a countdown, and
+the first to solve it wins. The room keeps count of wins from race to race.
+
+- Everyone's progress shows above the board. If all others give up or leave, the last one wins.
+- No hints and no auto-solver. In games that show right away whether a move was right (Minesweeper,
+  Sudoku, Nonogram, Queens, Star Battle, Skyscrapers and Calcudoku) a mistake freezes the board for
+  five seconds, so trying everything doesn't pay.
+- In Code Breaker, running out of guesses puts you out of the race.
+- A reload keeps your seat and your progress. After two minutes without a sign of life a player is
+  dropped, and if that was the host, the next player takes over.
+- While waiting in a room you can play something else; the race calls you back when it starts.
 
 Keyboard everywhere: <kbd>Z</kbd> undo, <kbd>Y</kbd> redo, <kbd>H</kbd> hint, <kbd>M</kbd> sound,
 <kbd>?</kbd> help, <kbd>G</kbd> all games. Each game's help explains its own keys (number keys
@@ -103,9 +122,15 @@ directly), so there is nothing to configure in the Netlify UI. Pick one of these
    npm run build
    npx netlify-cli deploy --prod --dir=dist
    ```
+   This uploads the function for races along with the site.
    The first run asks you to log in and to create or link a site.
 3. **Drag and drop:** run `npm run build` and drop the `dist` folder onto
-   [app.netlify.com/drop](https://app.netlify.com/drop).
+   [app.netlify.com/drop](https://app.netlify.com/drop). This leaves out the function, so races
+   won't work.
+
+Races need no setting up: rooms live in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/),
+which every site has. Each player in a room sends a request every two seconds or so for as long as
+the page is open, which counts towards the site's function usage.
 
 ## How it is built
 
@@ -120,9 +145,18 @@ src/
                  each game: rules and solver, game state, saving, board, help, icon and colours
     latin/       what Skyscrapers and Calcudoku share: the grid, keypad, notes, state and screen
   components/    shared UI: controls, dialogs, stats, status line, stepper, confetti…
+  race/          races: the page, the room client, and what every game shares when raced
   hooks/         shared behaviour: game session (state, clock, saving), auto-solver, routing…
   lib/           sound effects, storage, scoring, records and formatting
+server/          race rooms: the rules, the request handler and where rooms are stored
+netlify/functions/
+                 the race server on Netlify, and a daily clean-up of abandoned rooms
 ```
+
+For races, each game's `race.ts` says how to deal a puzzle from a seed, how to measure progress and
+which mistakes cost time; `raceLevels` in `games/index.ts` lists its levels. The browser and server
+share their types in `src/race/protocol.ts`. `npm run dev` and `npm run preview` run the same race
+server with rooms in memory, so two browser windows are enough to try a race.
 
 Each game's rules and solver live in plain TypeScript with no React, next to a `gameState.ts`
 reducer, which keeps them easy to test. The solvers:

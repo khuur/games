@@ -5,6 +5,7 @@ import { addSolve, isSolveRecords, type SolveRecords } from '../../lib/records'
 import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { slitherlinkReducer, type SlitherlinkAction, type SlitherlinkState } from './gameState'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { slitherlinkRace } from './race'
 import { generatePuzzle, LEVELS, type LevelId } from './slitherlink'
 
 /** Three stars for no mistakes at all, two for a couple. */
@@ -16,6 +17,7 @@ export function useSlitherlinkGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: slitherlinkReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: slitherlinkRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

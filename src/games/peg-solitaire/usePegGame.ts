@@ -6,6 +6,7 @@ import { assistance, type WinResult } from '../../lib/scoring'
 import { pegReducer, type PegAction, type PegState } from './gameState'
 import { BOARDS, type BoardId } from './pegSolitaire'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredBoard } from './persistence'
+import { pegRace } from './race'
 
 /** Peg Solitaire state plus everything around it: the clock, saved progress and best records. */
 export function usePegGame({ timerPaused }: { timerPaused: boolean }) {
@@ -13,6 +14,7 @@ export function usePegGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: pegReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: pegRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)

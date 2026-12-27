@@ -6,6 +6,7 @@ import { assistance, type StarRating, type WinResult } from '../../lib/scoring'
 import { nonogramReducer, type NonogramAction, type NonogramState } from './gameState'
 import { generatePuzzle, LEVELS, type LevelId } from './nonogram'
 import { loadInitialGame, RECORDS_KEY, saveGame, savePreferredLevel } from './persistence'
+import { nonogramRace } from './race'
 
 /** Three stars for no mistakes at all, two for a couple. */
 const starsFor = (mistakes: number): StarRating => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1)
@@ -16,6 +17,7 @@ export function useNonogramGame({ timerPaused }: { timerPaused: boolean }) {
     reducer: nonogramReducer,
     load: loadInitialGame,
     save: saveGame,
+    raceRules: nonogramRace,
     timerPaused,
   })
   const [records, setRecords] = useStoredState<SolveRecords>(RECORDS_KEY, {}, isSolveRecords)
