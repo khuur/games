@@ -3,16 +3,33 @@ import { lazyComponent } from '../games/lazy'
 import { RACE_PATH } from '../race/racePath'
 import type { RoomGame } from '../race/roomGames'
 import type { BoardProps } from './board'
-import { DiceIcon, DotsIcon, FourIcon, PairsIcon, ReversiIcon, SeaIcon } from './icons'
+import {
+  CheckersIcon,
+  DiceIcon,
+  DotsIcon,
+  FireworksIcon,
+  FourIcon,
+  MancalaIcon,
+  MinesTogetherIcon,
+  MorrisIcon,
+  PairsIcon,
+  ReversiIcon,
+  SeaIcon,
+  SudokuTogetherIcon,
+} from './icons'
+import { piecesOf, type CheckersState } from './rules/checkers'
 import { boxesOf, type DotsState } from './rules/dotsAndBoxes'
 import { TABLE_RULES } from './rules'
 import type { DiceView } from './rules/liarsDice'
+import { storeOf, type MancalaState } from './rules/mancala'
+import { menOf, type MorrisState } from './rules/morris'
 import { pairsOf, type PairsView } from './rules/pairs'
 import { countOf, type ReversiState } from './rules/reversi'
+import { digitsBy, type SudokuView } from './rules/sudokuTogether'
 
-/** A game that players in a room play against each other, on one board that the server keeps. */
+/** A game that players in a room play on one board that the server keeps, as opponents or as a team. */
 export interface TableGame extends RoomGame {
-  group: 'versus'
+  group: 'versus' | 'together'
   /** The fewest and the most who can play; anyone else in the room watches. */
   players: readonly [number, number]
   /** What each player has so far, if the game counts anything. */
@@ -20,7 +37,7 @@ export interface TableGame extends RoomGame {
   Board: ComponentType<BoardProps>
 }
 
-export const isTableGame = (game: RoomGame): game is TableGame => game.group === 'versus'
+export const isTableGame = (game: RoomGame): game is TableGame => game.group === 'versus' || game.group === 'together'
 
 type Helps = typeof import('./helps')
 
@@ -37,9 +54,9 @@ function lazyTable<B extends string>(loadBoard: () => Promise<Record<B, Componen
 const seatsOf = (count: number) => Array.from({ length: count }, (_, seat) => seat)
 
 /** What is the same for all of them. The rules on the server have the last word on who can play. */
-const table = (id: string) => ({ id, path: RACE_PATH, group: 'versus' as const, players: TABLE_RULES[id].players })
+const table = (id: string) => ({ id, path: RACE_PATH, group: TABLE_RULES[id].team ? ('together' as const) : ('versus' as const), players: TABLE_RULES[id].players })
 
-/** Every game played against each other. Adding one means adding its rules in rules/ and listing it here. */
+/** Every game played on one board. Adding one means adding its rules in rules/ and listing it here. */
 export const TABLE_GAMES: readonly TableGame[] = [
   {
     ...table('four-in-a-row'),
@@ -63,6 +80,42 @@ export const TABLE_GAMES: readonly TableGame[] = [
     ],
     scores: (state, seats) => seatsOf(seats).map((seat) => countOf((state as ReversiState).cells, seat)),
     ...lazyTable(() => import('./boards/ReversiBoard'), 'ReversiBoard', 'ReversiHelp'),
+  },
+  {
+    ...table('checkers'),
+    title: 'Checkers',
+    blurb: 'Jump over the other pieces to capture them',
+    Icon: CheckersIcon,
+    raceLevels: [
+      { id: 'classic', name: 'Classic' },
+      { id: 'flying', name: 'Flying kings' },
+    ],
+    scores: (state, seats) => seatsOf(seats).map((seat) => piecesOf((state as CheckersState).cells, seat)),
+    ...lazyTable(() => import('./boards/CheckersBoard'), 'CheckersBoard', 'CheckersHelp'),
+  },
+  {
+    ...table('morris'),
+    title: 'Nine Men’s Morris',
+    blurb: 'Close mills to take the other’s men',
+    Icon: MorrisIcon,
+    raceLevels: [
+      { id: 'flying', name: 'With flying' },
+      { id: 'walking', name: 'Without flying' },
+    ],
+    scores: (state, seats) => seatsOf(seats).map((seat) => menOf(state as MorrisState, seat)),
+    ...lazyTable(() => import('./boards/MorrisBoard'), 'MorrisBoard', 'MorrisHelp'),
+  },
+  {
+    ...table('mancala'),
+    title: 'Mancala',
+    blurb: 'Sow seeds, and fill your store',
+    Icon: MancalaIcon,
+    raceLevels: [
+      { id: '4', name: '4 seeds per pit' },
+      { id: '3', name: '3 seeds per pit' },
+    ],
+    scores: (state, seats) => seatsOf(seats).map((seat) => (state as MancalaState).cups[storeOf(seat)]),
+    ...lazyTable(() => import('./boards/MancalaBoard'), 'MancalaBoard', 'MancalaHelp'),
   },
   {
     ...table('sea-battle'),
@@ -106,5 +159,30 @@ export const TABLE_GAMES: readonly TableGame[] = [
     defaultLevel: '5',
     scores: (state) => (state as DiceView).counts,
     ...lazyTable(() => import('./boards/DiceBoard'), 'DiceBoard', 'DiceHelp'),
+  },
+  {
+    ...table('mines-together'),
+    title: 'Mines Together',
+    blurb: 'Clear one minefield side by side',
+    Icon: MinesTogetherIcon,
+    raceLevels: ['Easy', 'Medium', 'Hard'].map((name) => ({ id: name.toLowerCase(), name })),
+    ...lazyTable(() => import('./boards/MinesBoard'), 'MinesBoard', 'MinesTogetherHelp'),
+  },
+  {
+    ...table('sudoku-together'),
+    title: 'Sudoku Together',
+    blurb: 'Fill one grid at the same time',
+    Icon: SudokuTogetherIcon,
+    raceLevels: ['Easy', 'Medium', 'Hard'].map((name) => ({ id: name.toLowerCase(), name })),
+    scores: (state, seats) => seatsOf(seats).map((seat) => digitsBy((state as SudokuView).by, seat)),
+    ...lazyTable(() => import('./boards/SudokuBoard'), 'SudokuBoard', 'SudokuTogetherHelp'),
+  },
+  {
+    ...table('fireworks'),
+    title: 'Fireworks',
+    blurb: 'Give clues about cards only you can see',
+    Icon: FireworksIcon,
+    raceLevels: ['15', '20', '25'].map((id) => ({ id, name: `${id} points` })),
+    ...lazyTable(() => import('./boards/FireworksBoard'), 'FireworksBoard', 'FireworksHelp'),
   },
 ]

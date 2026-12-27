@@ -86,8 +86,8 @@ export function RaceEntry({ games, invite, entering, offline, error, onCreate, o
             {invite
               ? 'Enter your name and join. Each plays on their own device.'
               : duel
-                ? 'Play Four in a Row, Reversi, Sea Battle and more, or race to solve the same puzzle. Each on your own device.'
-                : 'Play Liar’s Dice, Pairs or Dots and Boxes, or race to solve the same puzzle. Everyone on their own device.'}
+                ? 'Play Checkers, Sea Battle and more against each other, team up in Sudoku or Fireworks, or race to solve the same puzzle. Each on your own device.'
+                : 'Play Liar’s Dice or Pairs against each other, clear a minefield together, or race to solve the same puzzle. Everyone on their own device.'}
           </p>
         </header>
 

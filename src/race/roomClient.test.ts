@@ -104,4 +104,17 @@ describe('RoomClient', () => {
     expect(guest.getSnapshot()).toMatchObject({ room: null, error: null })
     expect(host.getSnapshot().room!.players).toHaveLength(1)
   })
+
+  it('sends quick moves one after the other, and each counts', async () => {
+    const { host, guest } = await twoPlayers()
+    await settled(host.setup('sudoku-together', 'easy'))
+    await settled(guest.setReady(true))
+    await tick(2500)
+    await settled(host.start())
+    const { values } = host.getSnapshot().room!.match!.state as { values: number[] }
+    const cell = values.indexOf(0)
+    // Of nine digits, one is right; the wrong ones before it cost lives.
+    await settled(Promise.all([1, 2, 3].map((digit) => host.move([cell, digit]))))
+    expect(host.getSnapshot().room!.match!.moves).toBe(3)
+  })
 })

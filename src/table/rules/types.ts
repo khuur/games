@@ -11,6 +11,8 @@ export const NOBODY = -1
 export interface TableRules<State = unknown, View = unknown> {
   /** The fewest and the most who can play. */
   players: readonly [number, number]
+  /** Everyone plays on the same side: all of them win, or nobody does. */
+  team?: boolean
   /** The first one stands in for a level the game doesn't know. */
   levels: readonly string[]
   deal(players: number, level: string, random: () => number): State
@@ -18,9 +20,9 @@ export interface TableRules<State = unknown, View = unknown> {
   turns(state: State): number[]
   /** The state after a move by a seat whose turn it is, or null if the rules don't allow it. */
   play(state: State, seat: number, move: TableMove, random: () => number): State | null
-  /** Who won (several if they are level), or null while the game goes on. */
+  /** Who won (several if they are level, nobody if a team lost), or null while the game goes on. */
   winners(state: State): number[] | null
-  /** Someone left a game that goes on without them. Games for two just end. */
+  /** Someone left a game that goes on without them. Without this, a team's game ends, as does one for two. */
   withdraw?(state: State, seat: number): State
   /** What a seat may see of the state. Once the game is over there is nothing left to hide. */
   view(state: State, seat: number, over: boolean): View

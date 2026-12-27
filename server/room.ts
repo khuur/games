@@ -143,16 +143,22 @@ const rulesOf = (match: Match): TableRules => {
   return rules
 }
 
-/** Ends the match if that decided it: by its rules, or because only one is left. */
+/** Ends the match if that decided it: by its rules, or because too few are left. */
 function settleMatch(room: Room, match: Match): Room {
+  const rules = rulesOf(match)
   const left = match.seats.flatMap((seat, i) => (seat.out ? [] : [i]))
-  const winners = left.length <= 1 ? left : rulesOf(match).winners(match.state)
-  // Being level with someone is no win.
-  const winner = winners?.length === 1 ? match.seats[winners[0]].id : null
+  // A team goes on for as long as its game can do without those who left.
+  const isShort = rules.team ? left.length < (rules.withdraw ? 1 : match.seats.length) : left.length <= 1
+  const winners = isShort ? (rules.team ? [] : left) : rules.winners(match.state)
+  // Being level with someone is no win, unless they are on the same side.
+  const won = winners && (rules.team || winners.length === 1) ? winners.map((seat) => match.seats[seat]) : []
   return {
     ...room,
     match: { ...match, winners },
-    players: room.players.map((player) => (player.id === winner ? { ...player, wins: player.wins + 1 } : player)),
+    players: room.players.map((player) => {
+      const seat = won.find((other) => other.id === player.id)
+      return seat && !seat.out ? { ...player, wins: player.wins + 1 } : player
+    }),
   }
 }
 

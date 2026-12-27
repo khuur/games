@@ -375,6 +375,36 @@ describe('games against each other', () => {
     expect(await start()).toMatchObject({ match: null, round: { number: 2, game: 'sudoku' } })
   })
 
+  it('are won by the whole team when it plays together, at the same time', async () => {
+    const { store, code, move, sync, players } = await newMatch(2, 'mines-together', 'easy')
+    const { mines, open } = (await store.read(code))!.room.match!.state as { mines: boolean[]; open: boolean[] }
+    const safe = mines.flatMap((mine, cell) => (mine || open[cell] ? [] : [cell]))
+    const half = Math.ceil(safe.length / 2)
+    // Each opens their half without waiting for the other.
+    await Promise.all(
+      [safe.slice(0, half), safe.slice(half)].map(async (cells, i) => {
+        for (const [turn, cell] of cells.entries()) await move(i, [0, cell], turn)
+      }),
+    )
+    const room = await sync(0)
+    expect(room.match).toMatchObject({ winners: [0, 1], turns: [] })
+    expect(room.players.map((player) => player.wins)).toEqual([1, 1])
+    expect(players).toHaveLength(2)
+  })
+
+  it('go on with half a team if the game allows, and end otherwise', async () => {
+    const mines = await newMatch(2, 'mines-together', 'easy')
+    await mines.ask({ type: 'leave', code: mines.code, token: mines.players[1].token })
+    expect((await mines.sync(0)).match).toMatchObject({ winners: null })
+    await mines.ask({ type: 'resign', code: mines.code, token: mines.players[0].token, match: 1 })
+    expect((await mines.sync(0)).match).toMatchObject({ winners: [] })
+    const fireworks = await newMatch(2, 'fireworks', '15')
+    await fireworks.ask({ type: 'leave', code: fireworks.code, token: fireworks.players[1].token })
+    const room = await fireworks.sync(0)
+    expect(room.match).toMatchObject({ winners: [] })
+    expect(room.players.map((player) => player.wins)).toEqual([0])
+  })
+
   it('refuse nonsense', async () => {
     const { move } = await newMatch(2, 'pairs', '24')
     for (const by of ['1', -1, null, { a: 1 }, Array(11).fill(1), [[1]]]) {

@@ -14,6 +14,7 @@ interface GamePickerProps<T extends PickerGame> {
 
 const GROUPS: { id: PickerGame['group']; title: string }[] = [
   { id: 'versus', title: 'Against each other' },
+  { id: 'together', title: 'Together, as a team' },
   { id: 'moves', title: 'Move puzzles' },
   { id: 'logic', title: 'Logic puzzles' },
 ]

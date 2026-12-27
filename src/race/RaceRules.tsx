@@ -40,6 +40,7 @@ export function RaceRules({ game, maxPlayers, onShowHelp }: RaceRulesProps) {
 
 function TableRulesNote({ game, maxPlayers }: { game: TableGame; maxPlayers: number }) {
   const [fewest, most] = game.players
+  const team = game.group === 'together'
   return (
     <div>
       <h2>How it works here</h2>
@@ -50,8 +51,14 @@ function TableRulesNote({ game, maxPlayers }: { game: TableGame; maxPlayers: num
             those who waited longest play and the others watch.
           </li>
         )}
-        <li>Another player starts every time.</li>
-        <li>If everyone else gives up or leaves, the last one left wins.</li>
+        {team ? (
+          <li>You are one team: you win or lose together.</li>
+        ) : (
+          <>
+            <li>Another player starts every time.</li>
+            <li>If everyone else gives up or leaves, the last one left wins.</li>
+          </>
+        )}
       </ol>
     </div>
   )

@@ -66,3 +66,72 @@ export const DiceIcon = () => (
     <circle cx="33.5" cy="15.5" r="2.3" fill="#fff" />
   </Icon>
 )
+
+export const CheckersIcon = () => (
+  <Icon>
+    <rect x="4" y="4" width="40" height="40" rx="7" fill="#e9d3ad" />
+    <path d="M24 4h13a7 7 0 0 1 7 7v13H24zM4 24h20v20H11a7 7 0 0 1-7-7z" fill="#9a6a44" />
+    <circle cx="34" cy="14" r="7" fill="#20253c" />
+    <circle cx="14" cy="34" r="7" fill="#f7f8fc" />
+  </Icon>
+)
+
+export const MorrisIcon = () => (
+  <Icon>
+    <path d="M6 6h36v36H6zM15 15h18v18H15zM24 6v9M24 33v9M6 24h9M33 24h9" fill="none" stroke="#8a93b5" strokeWidth="3" />
+    <circle cx="6" cy="6" r="5" fill="#e5484d" />
+    <circle cx="24" cy="6" r="5" fill="#e5484d" />
+    <circle cx="42" cy="6" r="5" fill="#e5484d" />
+    <circle cx="24" cy="33" r="5" fill="#f4bf3a" />
+    <circle cx="42" cy="24" r="5" fill="#f4bf3a" />
+  </Icon>
+)
+
+export const MancalaIcon = () => (
+  <Icon>
+    <rect x="3" y="11" width="42" height="26" rx="13" fill="#a8683a" />
+    {[15, 24, 33].flatMap((x) => [18.5, 29.5].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="4.2" fill="#6d3f1f" />))}
+    <circle cx="15" cy="18" r="2" fill="#f4bf3a" />
+    <circle cx="24" cy="30" r="2" fill="#5fd0c4" />
+    <circle cx="33" cy="19" r="2" fill="#f06b8a" />
+  </Icon>
+)
+
+/** Two people side by side, in the corner of the games played together. */
+const Pair = () => (
+  <>
+    <circle cx="36" cy="36" r="11" fill="#5b55e0" />
+    <circle cx="32.5" cy="33" r="2.8" fill="#fff" />
+    <circle cx="39.5" cy="33" r="2.8" fill="#fff" />
+    <path d="M28 41.5a4.5 4.5 0 0 1 8 0 4.5 4.5 0 0 1 8 0" fill="#fff" />
+  </>
+)
+
+export const MinesTogetherIcon = () => (
+  <Icon>
+    <path d="M20 4v6M20 30v6M4 20h6M30 20h6M9 9l4 4M27 27l4 4M9 31l4-4M27 13l4-4" stroke="#6b7290" strokeWidth="3.6" strokeLinecap="round" />
+    <circle cx="20" cy="20" r="11" fill="#6b7290" />
+    <circle cx="16.5" cy="16.5" r="3" fill="#fff" opacity="0.7" />
+    <Pair />
+  </Icon>
+)
+
+export const SudokuTogetherIcon = () => (
+  <Icon>
+    <rect x="4" y="4" width="34" height="34" rx="6" fill="#fff" stroke="#6b7290" strokeWidth="3" />
+    <path d="M15.5 4v34M26.5 4v34M4 15.5h34M4 26.5h34" stroke="#6b7290" strokeWidth="2" />
+    <rect x="17" y="6" width="8" height="8" fill="#e5484d" />
+    <rect x="6" y="17" width="8" height="8" fill="#f4bf3a" />
+    <rect x="17" y="17" width="8" height="8" fill="#e5484d" />
+    <Pair />
+  </Icon>
+)
+
+export const FireworksIcon = () => (
+  <Icon>
+    <path d="M18 5v8M18 23v8M5 18h8M23 18h8M9 9l5 5M22 22l5 5M9 27l5-5M22 14l5-5" stroke="#e5484d" strokeWidth="3.5" strokeLinecap="round" />
+    <circle cx="18" cy="18" r="3" fill="#f4bf3a" />
+    <path d="M37 6v4M37 15v4M30.5 12.5h4M39.5 12.5h4" stroke="#17a8a8" strokeWidth="3" strokeLinecap="round" />
+    <Pair />
+  </Icon>
+)

@@ -84,3 +84,90 @@ export const DiceHelp = () => (
     </ol>
   </>
 )
+
+export const CheckersHelp = () => (
+  <>
+    <p className="help-lead">
+      Capture <strong>all the other pieces</strong>, or leave them without a move.
+    </p>
+    <ol className="help-rules">
+      <li>Men move one step forward along the diagonals. Jump over a piece of the other colour to capture it.</li>
+      <li>If you can capture, you have to, and the same piece goes on for as long as it can.</li>
+      <li>A man that reaches the far side becomes a king, which also moves backward. Flying kings go as far as they like.</li>
+      <li>After 80 moves without a capture or a man moving, it is a draw.</li>
+    </ol>
+  </>
+)
+
+export const MorrisHelp = () => (
+  <>
+    <p className="help-lead">
+      Line up three men in a <strong>mill</strong> to take men from the other player.
+    </p>
+    <ol className="help-rules">
+      <li>First take turns placing nine men each. After that, move one man along a line to the next point.</li>
+      <li>Three in a row along a line are a mill: take one man of the other player, but none out of a mill if you can help it.</li>
+      <li>With only three men left, yours may fly to any free point, if you play with flying.</li>
+      <li>You lose with two men left, or when you can’t move.</li>
+    </ol>
+  </>
+)
+
+export const MancalaHelp = () => (
+  <>
+    <p className="help-lead">
+      Collect the <strong>most seeds</strong> in your store.
+    </p>
+    <ol className="help-rules">
+      <li>Pick one of your six pits. Its seeds are sown one by one into the next pits and your store, on your right.</li>
+      <li>If the last seed lands in your store, you go again.</li>
+      <li>If it lands in an empty pit of yours, you capture it and all the seeds in the pit across.</li>
+      <li>When one side is empty, the other player keeps the seeds left on theirs.</li>
+    </ol>
+  </>
+)
+
+export const MinesTogetherHelp = () => (
+  <>
+    <p className="help-lead">
+      Clear the field <strong>together</strong>. You share the board and three lives.
+    </p>
+    <ol className="help-rules">
+      <li>Nobody waits: everyone opens cells and plants flags at the same time.</li>
+      <li>A number says how many mines touch its cell. Every mine you open costs a life.</li>
+      <li>Tap a number whose mines are all marked to open the rest around it. Flags carry the colour of whoever planted them.</li>
+      <li>You win when every safe cell is open. No guessing is ever needed.</li>
+    </ol>
+  </>
+)
+
+export const SudokuTogetherHelp = () => (
+  <>
+    <p className="help-lead">
+      Fill one Sudoku <strong>together</strong>. You share the grid and five lives.
+    </p>
+    <ol className="help-rules">
+      <li>Every row, column and box holds the digits 1 to 9.</li>
+      <li>Nobody waits: everyone writes digits at the same time, each in their own colour.</li>
+      <li>A wrong digit costs a life. Your pencil notes are only for you.</li>
+      <li>You win when the grid is full.</li>
+    </ol>
+  </>
+)
+
+export const FireworksHelp = () => (
+  <>
+    <p className="help-lead">
+      Build the fireworks <strong>together</strong>, though nobody sees their own cards.
+    </p>
+    <ol className="help-rules">
+      <li>Play each colour in order from 1 to 5. Every card played right is a point, and you win at the goal.</li>
+      <li>
+        On your turn, give a clue, play a card, or discard one. A clue points at all cards of one colour or one number in
+        someone’s hand.
+      </li>
+      <li>There are eight clues. Discarding a card, or finishing a colour, brings one back.</li>
+      <li>A card that doesn’t fit burns a fuse. You lose after three, or when the cards run out.</li>
+    </ol>
+  </>
+)

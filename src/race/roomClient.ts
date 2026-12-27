@@ -118,10 +118,12 @@ export class RoomClient {
   setup = (game: string, level: string) => this.#act((session) => ({ type: 'setup', ...session, game, level }))
   setReady = (ready: boolean) => this.#act((session) => ({ type: 'ready', ...session, ready }))
   move = (move: number | number[]) => {
-    const match = this.#snapshot.room?.match
-    return match
-      ? this.#act((session) => ({ type: 'move', ...session, match: match.number, turn: match.moves, move }))
-      : Promise.resolve()
+    const number = this.#snapshot.room?.match?.number
+    return this.#act((session) => {
+      // Moves may queue up, so each counts those before it only when it is sent.
+      const match = this.#snapshot.room?.match
+      return match && match.number === number ? { type: 'move', ...session, match: number, turn: match.moves, move } : null
+    })
   }
   resign = (match: number) => this.#act((session) => ({ type: 'resign', ...session, match }))
   start = () => this.#act((session) => ({ type: 'start', ...session }))
@@ -204,7 +206,7 @@ export class RoomClient {
     }
   }
 
-  async #act(build: (session: Session) => RaceRequest): Promise<void> {
+  async #act(build: (session: Session) => RaceRequest | null): Promise<void> {
     const session = this.#session
     if (!session) return
     this.dismissError()

@@ -30,10 +30,11 @@ button, or <kbd>G</kbd>):
   it.
 
 Every puzzle can also be raced: 2 to 8 players, each on their own device, on the same puzzle. And
-six games are played against each other:
+twelve games are played on one board that everyone shares:
 
-- **Four in a Row**, **Reversi** and **Sea Battle** for 2 players
-- **Dots and Boxes** for 2 to 4, **Pairs** and **Liar's Dice** for 2 to 8
+- **Against each other:** Four in a Row, Reversi, Checkers, Nine Men's Morris, Mancala and Sea Battle
+  for 2 players, Dots and Boxes for 2 to 4, Pairs and Liar's Dice for 2 to 8
+- **Together, as a team:** Mines Together, Sudoku Together and Fireworks for 2 to 4
 
 Built with React 19, TypeScript and Vite, ready for Netlify. Playing alone needs no backend; races
 use one small Netlify Function.
@@ -162,7 +163,7 @@ src/
     latin/       what Skyscrapers and Calcudoku share: the grid, keypad, notes, state and screen
   components/    shared UI: controls, dialogs, stats, status line, stepper, confetti…
   race/          races: the page, the room client, and what every game shares when raced
-  table/         games against each other: the screen, the boards, and in rules/ the rules,
+  table/         games on a shared board: the screen, the boards, and in rules/ the rules,
                  which the server runs too
   hooks/         shared behaviour: game session (state, clock, saving), auto-solver, routing…
   lib/           sound effects, storage, scoring, records and formatting
